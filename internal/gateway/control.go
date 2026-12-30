@@ -87,12 +87,41 @@ func (s *Server) control(w http.ResponseWriter, r *http.Request) {
 		fail(w, 503, "storage unavailable")
 		return
 	}
+	if path == "usage" || path == "costs" {
+		q := r.URL.Query()
+		group := q.Get("group")
+		if group == "" {
+			group = "day"
+		}
+		start := time.Date(1, 1, 1, 0, 0, 0, 0, time.UTC)
+		end := time.Date(9999, 12, 31, 0, 0, 0, 0, time.UTC)
+		var err error
+		if q.Has("from") {
+			start, err = time.Parse(time.DateOnly, q.Get("from"))
+		}
+		if err == nil && q.Has("until") {
+			end, err = time.Parse(time.DateOnly, q.Get("until"))
+		}
+		if err != nil || !end.After(start) || (group != "day" && group != "month") {
+			fail(w, 400, "expected group day or month and ascending UTC dates from, until (exclusive)")
+			return
+		}
+		report, err := s.Book.Report(r.Context(), start, end, group == "month")
+		if err != nil {
+			fail(w, 503, "usage report unavailable")
+			return
+		}
+		a.Events = nil
+		b.Events = nil
+		send(w, 200, map[string]any{"primary": a, "shadow": b, "data": report, "group": group, "unit": "micro_usd"})
+		return
+	}
 	rows := events(a)
 	sh := events(b)
 	a.Events = nil
 	b.Events = nil
 	switch parts[0] {
-	case "budgets", "usage", "costs":
+	case "budgets":
 		send(w, 200, map[string]any{"primary": a, "shadow": b})
 		return
 	case "overview":

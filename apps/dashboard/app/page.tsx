@@ -1,4 +1,5 @@
 "use client";
+import { CostReport } from "./costs";
 import { useEffect, useRef, useState } from "react";
 import {
   QueryClient,
@@ -253,7 +254,12 @@ function Table({ rows, open }: { rows: Row[]; open: (r: Row) => void }) {
             <tr
               key={r.id}
               tabIndex={0}
-              onKeyDown={(e) => { if(e.key==="Enter"){ e.preventDefault(); open(r.original) } }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  open(r.original);
+                }
+              }}
               onClick={() => open(r.original)}
             >
               {r.getVisibleCells().map((c) => (
@@ -293,7 +299,10 @@ function Console() {
     warn("");
     try {
       await f();
-      await query.refetch();
+      await Promise.all([
+        query.refetch(),
+        client.invalidateQueries({ queryKey: ["spending"] }),
+      ]);
     } catch (e) {
       warn(String(e));
     } finally {
@@ -646,6 +655,7 @@ function Console() {
                 ))}
               {page === 4 && (
                 <>
+                  <CostReport load={api} />
                   {[d.primary, d.secondary].map((a, i) => (
                     <section key={i}>
                       <h3>{i ? "Shadow" : "Primary"} budget</h3>
@@ -673,17 +683,6 @@ function Console() {
                         Edit limit
                       </button>
                     </section>
-                  ))}
-                  {models.map((m) => (
-                    <p key={m.ID}>
-                      {m.Provider} ·{" "}
-                      {usd(
-                        d.requests
-                          .filter((r) => r.Model === m.ID)
-                          .reduce((v, r) => v + r.Cost, 0),
-                      )}{" "}
-                      in retained attempts
-                    </p>
                   ))}
                 </>
               )}
@@ -840,8 +839,11 @@ function Console() {
                 </section>
               )}
               <p>
-                Live · Last 500 attempts per ledger · Demo pricing in USD ·
-                Samples use mock models
+                Live ·{" "}
+                {page === 4
+                  ? "Archived settlements"
+                  : "Last 500 attempts per ledger"}{" "}
+                · Demo pricing in USD · Samples use mock models
               </p>
             </motion.div>
           )}

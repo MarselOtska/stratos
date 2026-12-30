@@ -42,12 +42,14 @@ func main() {
 			log.Fatal("database config")
 		}
 		defer db.Close()
-		sql, e := os.ReadFile("migrations/001.sql")
-		if e != nil {
-			log.Fatal(e)
-		}
-		if _, err = db.Exec(ctx, string(sql)); err != nil {
-			log.Fatal(err)
+		for _, path := range []string{"migrations/001.sql", "migrations/002.sql"} {
+			sql, e := os.ReadFile(path)
+			if e != nil {
+				log.Fatal(e)
+			}
+			if _, err = db.Exec(ctx, string(sql)); err != nil {
+				log.Fatal(err)
+			}
 		}
 	}
 	opts := []trace.TracerProviderOption{}

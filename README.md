@@ -29,6 +29,14 @@ curl -N http://localhost:8787/v1/chat/completions \
 curl -H 'Authorization: Bearer demo-admin' http://localhost:8787/api/v1/requests
 ```
 
+## Cost intelligence
+
+Inspect primary and shadow spend by provider and UTC period. Confirmed usage and estimates appear separately. PostgreSQL keeps the cost archive beyond the 500-attempt explorer window. [See the cost console](docs/costs.png).
+
+```sh
+curl -H 'Authorization: Bearer demo-admin' 'http://localhost:8787/api/v1/costs?group=month'
+```
+
 ## Request lifecycle
 
 ```mermaid

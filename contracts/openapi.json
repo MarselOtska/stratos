@@ -15,6 +15,59 @@
         "type": "http",
         "scheme": "bearer"
       }
+    },
+    "schemas": {
+      "UsageRow": {
+        "type": "object",
+        "properties": {
+          "period": {
+            "type": "string"
+          },
+          "ledger": {
+            "type": "string"
+          },
+          "project": {
+            "type": "string"
+          },
+          "credential": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "attempts": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "cost": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "confirmed_cost": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "reserved": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "input_tokens": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "output_tokens": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "cached_tokens": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      }
     }
   },
   "paths": {
@@ -214,26 +267,150 @@
       "get": {
         "responses": {
           "200": {
-            "description": "JSON, SSE for streaming, or Prometheus text for metrics"
+            "description": "Ledger totals are lifetime. The data array is restricted to the requested dates. Monetary fields are integer microdollars.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "primary": {
+                      "type": "object"
+                    },
+                    "shadow": {
+                      "type": "object"
+                    },
+                    "unit": {
+                      "const": "micro_usd"
+                    },
+                    "group": {
+                      "enum": [
+                        "day",
+                        "month"
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/UsageRow"
+                      }
+                    }
+                  }
+                }
+              }
+            }
           },
           "default": {
             "description": "Structured error"
           }
         },
-        "parameters": []
+        "parameters": [
+          {
+            "name": "group",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "day",
+                "month"
+              ],
+              "default": "day"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Inclusive UTC date",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "description": "Exclusive UTC date",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "summary": "Aggregate settled attempts by UTC period, ledger, project, credential, provider and model"
       }
     },
     "/api/v1/costs": {
       "get": {
         "responses": {
           "200": {
-            "description": "JSON, SSE for streaming, or Prometheus text for metrics"
+            "description": "Ledger totals are lifetime. The data array is restricted to the requested dates. Monetary fields are integer microdollars.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "primary": {
+                      "type": "object"
+                    },
+                    "shadow": {
+                      "type": "object"
+                    },
+                    "unit": {
+                      "const": "micro_usd"
+                    },
+                    "group": {
+                      "enum": [
+                        "day",
+                        "month"
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/UsageRow"
+                      }
+                    }
+                  }
+                }
+              }
+            }
           },
           "default": {
             "description": "Structured error"
           }
         },
-        "parameters": []
+        "parameters": [
+          {
+            "name": "group",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "day",
+                "month"
+              ],
+              "default": "day"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Inclusive UTC date",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "description": "Exclusive UTC date",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "summary": "Aggregate settled attempts by UTC period, ledger, project, credential, provider and model"
       }
     },
     "/api/v1/routing-decisions": {

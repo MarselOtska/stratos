@@ -373,3 +373,68 @@ dialog p {
     opacity: 1 !important;
   }
 }
+.cost-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: end;
+  margin-bottom: 24px;
+}
+.cost-filter label {
+  display: grid;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.cost-filter :is(input, select) {
+  padding: 9px 10px;
+  border: 1px solid var(--border);
+  background: #14161b;
+  color: #f3f4f7;
+  border-radius: 7px;
+  min-height: 40px;
+}
+.cost-filter button {
+  padding: 10px;
+}
+.cost-report .stats {
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+}
+.cost-share {
+  display: grid;
+  grid-template-columns: minmax(65px, 1fr) 4fr auto;
+  align-items: center;
+  gap: 16px;
+  margin: 0 20px 20px;
+}
+.cost-share progress {
+  width: 100%;
+  margin: 0;
+  accent-color: #8b9fff;
+  height: 12px;
+}
+.cost-report td {
+  cursor: default;
+}
+.cost-report sub {
+  padding: 4px 0 8px;
+}
+.cost-share progress {
+  appearance: none;
+  border: 0;
+  border-radius: 4px;
+  overflow: hidden;
+  height: 8px;
+  background: #252934;
+}
+.cost-share progress::-webkit-progress-bar {
+  background: #252934;
+}
+.cost-share progress::-webkit-progress-value {
+  background: #8b9fff;
+  border-radius: 4px;
+}
+.cost-share progress::-moz-progress-bar {
+  background: #8b9fff;
+  border-radius: 4px;
+}

@@ -36,11 +36,16 @@ func TestLedger(t *testing.T) {
 	}
 	b := budgets.New(db, 100)
 	k := time.Now().String()
+	writers := []*budgets.Book{b}
+	if db != nil {
+		writers = append(writers, budgets.New(db, 100))
+	}
 	var wg sync.WaitGroup
 	for i := 0; i < 100; i++ {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
+			b := writers[i%len(writers)]
 			id := fmt.Sprint(i)
 			if b.Reserve(k, id, 10) == nil {
 				b.Settle(k, id, 10, id)
