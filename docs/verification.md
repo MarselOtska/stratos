@@ -35,9 +35,13 @@ The raw client timings include HTTP, scheduling and provider delay. Differences 
 
 The [frontend inventory](frontend-licenses.txt) lists installed direct dependency versions and license metadata. pgx v5.14.1 is MIT and OpenTelemetry Go v1.48.0 is Apache-2.0. The Docker and npm lockfiles should be reviewed again before release. No full transitive license audit was performed.
 
-Deferred work includes Redis coordination, Testcontainers, shadcn components, Python or judge services, Terraform and cloud rollout. The dashboard uses custom accessible controls, React Flow and ECharts. The route diagram shows the latest attempted model and candidate topology, not a replay of every eligibility transition. Add multi-project and per-key assignment, budget comparisons, a durable evaluation history and calibrated quality priors for evaluation-driven production routing.
+Deferred work includes Redis coordination, Testcontainers, shadcn components, Python or judge services, Terraform and cloud rollout. The dashboard uses custom accessible controls, React Flow and ECharts. Add multi-project and per-key assignment, budget comparisons, a durable evaluation history and calibrated quality priors for evaluation-driven production routing.
 
 
 ## Cost archive verification
 
 The generated storage bindings use sqlc 1.30.0 with pgx/v5. Run make generate to refresh them. The generator runs only at development time. PostgreSQL integration tests exercise separate ledger writers, settlement rollback after an archive insert conflict, migration replay and cross-month aggregation. Memory tests verify that 501 settlements remain in the cost report after the first detail is evicted. Playwright switches between daily and monthly groups, selects shadow charges and checks the empty date range and filter reset.
+
+## Routing audit verification
+
+Go tests cover all ten exclusion reasons, unscored excluded models, fallback chronology, deadline failures and interrupted streams. A regression test registers two targets with the same model ID and checks that the disallowed network target receives zero calls. Chromium exercises isolated fallback, returning to latest, inspecting an earlier attempt, and opening a local-only lab route. At 390 px the test checks containment of all six nodes inside the map canvas.

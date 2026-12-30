@@ -67,6 +67,114 @@
             "format": "int64"
           }
         }
+      },
+      "Candidate": {
+        "type": "object",
+        "required": [
+          "Model",
+          "Provider",
+          "State",
+          "Estimate"
+        ],
+        "properties": {
+          "Model": {
+            "type": "string"
+          },
+          "Provider": {
+            "type": "string"
+          },
+          "State": {
+            "type": "string"
+          },
+          "Outcome": {
+            "type": "string"
+          },
+          "Excluded": {
+            "type": "string"
+          },
+          "Estimate": {
+            "type": "integer"
+          },
+          "Rank": {
+            "type": "integer"
+          },
+          "Score": {
+            "type": "number",
+            "description": "Absent when excluded. Zero is valid for eligible models."
+          }
+        }
+      },
+      "Decision": {
+        "type": "object",
+        "required": [
+          "Requested",
+          "Strategy",
+          "LocalOnly",
+          "Candidates"
+        ],
+        "properties": {
+          "Requested": {
+            "type": "string"
+          },
+          "Strategy": {
+            "type": "string"
+          },
+          "LocalOnly": {
+            "type": "boolean"
+          },
+          "Candidates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Candidate"
+            }
+          }
+        }
+      },
+      "Attempt": {
+        "type": "object",
+        "required": [
+          "ID",
+          "Model",
+          "Provider",
+          "Status",
+          "Attempt"
+        ],
+        "properties": {
+          "ID": {
+            "type": "string"
+          },
+          "Model": {
+            "type": "string"
+          },
+          "Provider": {
+            "type": "string"
+          },
+          "Status": {
+            "type": "string"
+          },
+          "Reason": {
+            "type": "string"
+          },
+          "Trace": {
+            "type": "string"
+          },
+          "Attempt": {
+            "type": "integer"
+          },
+          "Cost": {
+            "type": "integer"
+          },
+          "Reserved": {
+            "type": "integer"
+          },
+          "At": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "Decision": {
+            "$ref": "#/components/schemas/Decision"
+          }
+        }
       }
     }
   },
@@ -224,7 +332,29 @@
       "get": {
         "responses": {
           "200": {
-            "description": "JSON, SSE for streaming, or Prometheus text for metrics"
+            "description": "Settled attempt metadata. Historical events may lack a Decision.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "next"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Attempt"
+                      }
+                    },
+                    "next": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
           },
           "default": {
             "description": "Structured error"
@@ -245,7 +375,14 @@
       "get": {
         "responses": {
           "200": {
-            "description": "JSON, SSE for streaming, or Prometheus text for metrics"
+            "description": "Settled attempt metadata. Historical events may lack a Decision.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Attempt"
+                }
+              }
+            }
           },
           "default": {
             "description": "Structured error"
@@ -417,7 +554,29 @@
       "get": {
         "responses": {
           "200": {
-            "description": "JSON, SSE for streaming, or Prometheus text for metrics"
+            "description": "Settled attempt metadata. Historical events may lack a Decision.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "next"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Attempt"
+                      }
+                    },
+                    "next": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
           },
           "default": {
             "description": "Structured error"

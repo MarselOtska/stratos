@@ -29,6 +29,14 @@ curl -N http://localhost:8787/v1/chat/completions \
 curl -H 'Authorization: Bearer demo-admin' http://localhost:8787/api/v1/requests
 ```
 
+## Inspect a fallback
+
+Open **Routing map → Simulate fallback** to run an isolated primary outage. Atlas fails and Cirrus completes the request. The map shows the actual attempt outcomes, and the table explains eligibility, rank, score and maximum estimated charge. Choose **Follow latest** to return to live requests.
+
+![STRATOS routing map showing Atlas failing and Cirrus completing an isolated request](docs/routing.png)
+
+Open a row in **Requests** and choose **View route** to inspect the policy decision recorded at that attempt. Older records without a snapshot are marked explicitly.
+
 ## Cost intelligence
 
 Inspect primary and shadow spend by provider and UTC period. Confirmed usage and estimates appear separately. PostgreSQL keeps the cost archive beyond the 500-attempt explorer window. [See the cost console](docs/costs.png).

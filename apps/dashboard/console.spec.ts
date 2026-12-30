@@ -50,3 +50,56 @@ test("cost report switches UTC periods and filters by ledger", async ({
   await page.getByText("Reset filters").click();
   await expect(page.getByText("Spend by provider")).toBeVisible();
 });
+test("route audit distinguishes fallback, exclusions and saved attempts", async ({
+  page,
+}) => {
+  await page.goto(process.env.CONSOLE_URL || "http://localhost:3180");
+  await page.getByText("Run sample").click();
+  await expect(page.getByText("Run sample")).toBeEnabled();
+  await page.locator("aside").getByText("Routing map").click();
+  await expect(page.getByText("Different model requested")).toBeVisible();
+  await page.getByRole("button", { name: "Simulate fallback" }).click();
+  await expect(page.getByText("Retryable failure")).toBeVisible();
+  await expect(page.getByText("Fallback completed")).toBeVisible();
+  await expect(page.locator(".react-flow__edge")).toHaveCount(5);
+  await page.getByText("Follow latest").click();
+  await expect(page.getByText("Different model requested")).toBeVisible();
+  await page.locator("aside").getByText("Requests", { exact: true }).click();
+  await page.locator("tbody tr").first().press("Enter");
+  await page.getByText("View route →").click();
+  await expect(page.getByText("Saved attempt")).toBeVisible();
+  await page.locator("aside").getByText("Resilience lab").click();
+  await page
+    .locator(".line")
+    .filter({ hasText: "Local only" })
+    .getByRole("button", { name: "Run" })
+    .click();
+  await page.getByText("View route", { exact: true }).click();
+  await expect(page.locator(".decisions")).toContainText("Local only");
+  await expect(page.locator(".decisions")).toContainText("1");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect
+    .poll(() =>
+      page.locator(".route-canvas").evaluate((canvas) => {
+        const frame = canvas.getBoundingClientRect();
+        const nodes = Array.from(canvas.querySelectorAll(".react-flow__node"));
+        return (
+          nodes.length === 6 &&
+          nodes.every((n) => {
+            const box = n.getBoundingClientRect();
+            return (
+              box.width > 100 &&
+              box.left >= frame.left &&
+              box.right <= frame.right &&
+              box.top >= frame.top &&
+              box.bottom <= frame.bottom
+            );
+          })
+        );
+      }),
+    )
+    .toBe(true);
+  expect(
+    await page.evaluate(() => document.body.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+});

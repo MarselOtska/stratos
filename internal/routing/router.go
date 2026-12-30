@@ -9,6 +9,7 @@ import (
 )
 
 type Model struct {
+	TargetIndex                   int `json:"-"`
 	ID, Provider, State           string
 	Local, Tools, JSON            bool
 	Context, Weight               int
@@ -50,11 +51,61 @@ func (p Policy) Valid() bool {
 	}
 	return math.Abs(sum-1) < 0.00001 && slices.Contains(Strategies, p.Strategy) && p.Sample >= 0 && p.Sample <= 1 && p.MaxMS >= 0
 }
-func (p Policy) Rank(ms []Model, r Request) []Model {
+
+// Candidate captures the admission result before optimization. A nil score
+// means the model was excluded, distinct from a legitimate score of zero.
+type Candidate struct {
+	Model, Provider, State string
+	Estimate               int64
+	Score                  *float64 `json:",omitempty"`
+	Rank                   int      `json:",omitempty"`
+	Excluded               string   `json:",omitempty"`
+	Outcome                string   `json:",omitempty"`
+}
+
+const BudgetExclusion = "Insufficient budget"
+
+type Decision struct {
+	Strategy, Requested string
+	LocalOnly           bool
+	Candidates          []Candidate
+}
+
+func (p Policy) exclusion(m Model, r Request) string {
+	switch {
+	case r.Model != "stratos-auto" && r.Model != m.ID:
+		return "Different model requested"
+	case (p.Local || r.Local || p.Strategy == "local") && !m.Local:
+		return "Local only"
+	case len(p.Allow) > 0 && !slices.Contains(p.Allow, m.Provider):
+		return "Provider outside allowlist"
+	case m.State == "OPEN":
+		return "Circuit open"
+	case (p.Tools || r.Tools) && !m.Tools:
+		return "Tools unsupported"
+	case (p.JSON || r.JSON) && !m.JSON:
+		return "JSON unsupported"
+	case r.Input+r.Output > m.Context:
+		return "Context limit exceeded"
+	case p.MaxMS > 0 && m.Latency == 0:
+		return "Latency unknown"
+	case p.MaxMS > 0 && m.Latency > p.MaxMS:
+		return "Latency above limit"
+	case m.Estimate > r.Remaining:
+		return BudgetExclusion
+	}
+	return ""
+}
+func (p Policy) Rank(ms []Model, r Request) []Model { rank, _ := p.Decide(ms, r); return rank }
+func (p Policy) Decide(ms []Model, r Request) ([]Model, Decision) {
+	d := Decision{Strategy: p.Strategy, Requested: r.Model, LocalOnly: p.Local || r.Local || p.Strategy == "local", Candidates: make([]Candidate, len(ms))}
 	out := []Model{}
-	for _, m := range ms {
+	for index, m := range ms {
+		m.TargetIndex = index
 		m.Estimate = int64(r.Input)*m.Input + int64(r.Output)*m.Output
-		if (r.Model != "stratos-auto" && r.Model != m.ID) || m.State == "OPEN" || (p.Local || r.Local || p.Strategy == "local") && !m.Local || (p.Tools || r.Tools) && !m.Tools || (p.JSON || r.JSON) && !m.JSON || len(p.Allow) > 0 && !slices.Contains(p.Allow, m.Provider) || r.Input+r.Output > m.Context || p.MaxMS > 0 && (m.Latency == 0 || m.Latency > p.MaxMS) || m.Estimate > r.Remaining {
+		reason := p.exclusion(m, r)
+		d.Candidates[index] = Candidate{Model: m.ID, Provider: m.Provider, State: m.State, Estimate: m.Estimate, Excluded: reason}
+		if reason != "" {
 			continue
 		}
 		l := 0.
@@ -79,7 +130,12 @@ func (p Policy) Rank(ms []Model, r Request) []Model {
 		out = append(out, m)
 	}
 	sort.SliceStable(out, func(i, j int) bool { return out[i].Score > out[j].Score })
-	return out
+	for i := range out {
+		c := &d.Candidates[out[i].TargetIndex]
+		c.Score = &out[i].Score
+		c.Rank = i + 1
+	}
+	return out, d
 }
 func (p Policy) Explain(m Model) string {
 	return fmt.Sprintf("%s · %s · score %.3f · privacy, capabilities, context and budget satisfied · %s · reserved %d µUSD", m.ID, p.Strategy, m.Score, m.State, m.Estimate)

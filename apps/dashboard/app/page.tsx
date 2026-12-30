@@ -12,7 +12,8 @@ import {
   ColumnDef,
   flexRender,
 } from "@tanstack/react-table";
-import { ReactFlow, Background, Controls } from "@xyflow/react";
+import { RouteMap, type Snapshot } from "./route-map";
+import type { Row } from "./page-types";
 import "@xyflow/react/dist/style.css";
 import { motion } from "motion/react";
 import {
@@ -39,23 +40,6 @@ import {
   Timer,
   GitBranch,
 } from "lucide-react";
-type Row = {
-  ID: string;
-  Model: string;
-  Provider: string;
-  Status: string;
-  At: string;
-  MS: number;
-  TTFT: number;
-  Cost: number;
-  Reserved: number;
-  Reason: string;
-  Trace: string;
-  Valid: boolean;
-  Usage: { prompt_tokens: number; completion_tokens: number };
-  Attempt: number;
-  Confirmed: boolean;
-};
 type Model = {
   ID: string;
   Provider: string;
@@ -286,6 +270,8 @@ function Console() {
     [filter, search] = useState(""),
     [range, period] = useState(1),
     [lab, report] = useState<Record<number, string>>({}),
+    [pinned, pin] = useState<Snapshot>(),
+    [labRoutes, saveRoutes] = useState<Record<number, Row>>({}),
     [draft, edit] = useState<Policy>();
   const query = useQuery<Data>({
     queryKey: ["overview"],
@@ -311,6 +297,7 @@ function Console() {
   }
   const sample = () =>
     action(async () => {
+      if (page === 1) pin(undefined);
       for (let i = 0; i < 6; i++)
         await api("evaluations", {
           model: i % 3 ? "mock-pro" : "mock-fast",
@@ -579,63 +566,24 @@ function Console() {
                 </section>
               )}
               {page === 1 && (
-                <section>
-                  <h3>Latest route · {last?.Model || "Idle"}</h3>
-                  <div style={{ height: 450 }}>
-                    <ReactFlow
-                      colorMode="dark"
-                      fitView
-                      nodes={[
-                        "Client",
-                        "Gateway",
-                        d.policy.Strategy,
-                        ...models.map((m) => m.ID),
-                        "Response",
-                      ].map((label, i) => ({
-                        id: String(i),
-                        position: {
-                          x:
-                            i < 3
-                              ? i * 190
-                              : i === models.length + 3
-                                ? 810
-                                : 590,
-                          y:
-                            i >= 3 && i < models.length + 3
-                              ? (i - 3 - (models.length - 1) / 2) * 95
-                              : 0,
-                        },
-                        data: { label },
-                      }))}
-                      edges={[
-                        ["0", "1"],
-                        ["1", "2"],
-                        ...models.map((m, i) => ["2", String(i + 3), m.ID]),
-                        ...models.map((m, i) => [
-                          String(i + 3),
-                          String(models.length + 3),
-                          m.ID,
-                        ]),
-                      ].map(([source, target, id]) => ({
-                        id: source + target,
-                        source,
-                        target,
-                        animated: !!last && (!id || id === last.Model),
-                        style: {
-                          stroke:
-                            !!last && (!id || id === last.Model)
-                              ? colors[1]
-                              : "#535969",
-                          strokeWidth: 2,
-                        },
-                      }))}
-                    >
-                      <Controls />
-                      <Background />
-                    </ReactFlow>
-                  </div>
-                  <p>{last?.Reason}</p>
-                </section>
+                <RouteMap
+                  latest={last}
+                  pinned={pinned}
+                  pin={pin}
+                  inspect={show}
+                  busy={busy}
+                  simulate={() =>
+                    action(async () => {
+                      const result = await api("lab/1", {});
+                      if (!result.Pass || !result.Events?.[0])
+                        throw Error("Fallback simulation failed");
+                      pin({
+                        source: "Isolated fallback simulation",
+                        row: result.Events[0],
+                      });
+                    })
+                  }
+                />
               )}
               {page === 3 &&
                 models.map((m) => (
@@ -728,11 +676,26 @@ function Console() {
                       0{i + 1}　{n}
                       <span className="push" />
                       {lab[i]}
+                      {labRoutes[i] && (
+                        <button
+                          onClick={() => {
+                            pin({ row: labRoutes[i], source: "Lab · " + n });
+                            go(1);
+                          }}
+                        >
+                          View route
+                        </button>
+                      )}
                       <button
                         disabled={busy}
                         onClick={() =>
                           action(async () => {
                             const x = await api("lab/" + (i + 1), {});
+                            if (x.Events?.[0]?.Decision)
+                              saveRoutes((current) => ({
+                                ...current,
+                                [i]: x.Events[0],
+                              }));
                             report({
                               ...lab,
                               [i]:
@@ -862,6 +825,16 @@ function Console() {
           </button>
           <h2>{drawer.Model}</h2>
           <p>{drawer.Reason}</p>
+          {drawer.Decision && page !== 1 && (
+            <button
+              onClick={() => {
+                pin({ row: drawer, source: "Saved attempt" });
+                go(1);
+              }}
+            >
+              View route →
+            </button>
+          )}
           <pre>{JSON.stringify(drawer, null, 2)}</pre>
         </dialog>
       )}

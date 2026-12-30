@@ -16,6 +16,12 @@ Before scoring, intersect the explicit model, privacy header, policy allowlist, 
 
 Latency utility is 500/(500+EWMA milliseconds), cost utility is 10000/(10000+reserved microdollars). Reliability is an EWMA of successes with alpha 0.2. Latency starts at the first observation. Unknown utilities start at zero. Quality is a static demo prior, not an evaluation result. Priority and capability modes use registration order after eligibility. Weighted sampling sorts independent U^(1/weight) keys. All initial weights are one. Policy changes and measurements are process-local. GET and PUT /api/v1/policy exchange the whole policy object.
 
+### Routing audit
+
+The admin requests and routing-decisions endpoints expose Decision on new settled attempts. Each candidate records the model, provider, pre-dispatch circuit state and maximum estimate in microdollars. Only eligible candidates receive a score and one-based rank. The first failing constraint is recorded for each exclusion. A score of zero is valid for priority and capability routing. Dispatch uses the original target index within the eligible registry snapshot so identical model names cannot redirect a request across provider boundaries.
+
+The first failed attempt records only what was known at settlement. A subsequent fallback records both outcomes. The map follows the latest settled attempt every five seconds or pins an explicit snapshot from the explorer or lab. Edges illustrate recorded outcomes. They do not measure packet timing. A failed stream has no completed response edge. An unused candidate may have been eligible despite never receiving a call. Shadow snapshots include only the alternative targets permitted by the shadow prefilter. Requests rejected before any attempt have no settled event. Older events lack a Decision, so the console never reconstructs them from current policy.
+
 Each target has 32 non-queued slots. One half-open probe is admitted after cooldown. The gateway considers the top two candidates, at most once each. Fallback follows transport errors, 429, 5xx or injected retryable errors, with exponential delay plus jitter and Retry-After bounded by the outer deadline. No fallback after emitting content or for requests with tools. Explicit model pinning limits alternatives. The fixed minute rate limit applies per process. Health is passive. A previous in-flight completion can affect a circuit after another call trips it.
 
 ## Accounting and shadows

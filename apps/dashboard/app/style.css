@@ -438,3 +438,72 @@ dialog p {
   background: #8b9fff;
   border-radius: 4px;
 }
+.route-map h3,
+.route-info {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.route-info {
+  padding: 13px 20px;
+  font-size: 12px;
+  color: var(--muted);
+  border-top: 1px solid var(--border);
+}
+.route-info span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.route-canvas {
+  height: clamp(290px, 36vh, 460px);
+  border-top: 1px solid var(--border);
+}
+.route-canvas .react-flow {
+  background: #0d0f14;
+}
+.route-node {
+  display: grid;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+.route-node strong {
+  font:
+    600 15px Inter,
+    sans-serif;
+}
+.route-node span {
+  font:
+    12px "IBM Plex Mono",
+    monospace;
+}
+.route-canvas .react-flow__handle {
+  background: #9ca4b3;
+  border: 0;
+}
+.route-canvas .react-flow__controls button {
+  background: #171a20;
+  color: white;
+  border-color: #323743;
+}
+.simulate {
+  border-radius: 7px;
+  border: 1px solid #39415b;
+  padding: 8px 12px;
+  color: #b8c5ff;
+}
+.decisions td {
+  cursor: default;
+}
+@media (max-width: 680px) {
+  .route-map h3 {
+    gap: 9px;
+  }
+  .route-info {
+    gap: 8px;
+  }
+  .route-canvas {
+    height: 565px;
+  }
+}

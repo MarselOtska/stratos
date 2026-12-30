@@ -173,6 +173,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 type Event struct {
+	Decision                                                                 *routing.Decision `json:",omitempty"`
 	ID, Model, Provider, Reason, Status, Trace, Project, Credential, Pricing string
 	At                                                                       time.Time
 	MS, TTFT                                                                 float64
@@ -199,17 +200,20 @@ func (s *Server) infer(ctx context.Context, w http.ResponseWriter, q providers.R
 	size := len(raw) + 128
 	ms := s.Models()
 	eligible := ms[:0]
-	for _, m := range ms {
+	targets := make([]*Target, 0, len(ms))
+	for idx, m := range ms {
 		if m.ID != exclude && (key != "shadow" || m.Provider == "Atlas" || m.Provider == "Cirrus") {
 			eligible = append(eligible, m)
+			targets = append(targets, s.Targets[idx])
 		}
 	}
 	req := routing.Request{Model: q.Model, Local: local, Tools: len(q.Tools) > 0, JSON: q.Format != nil, Input: size, Output: q.Max, Remaining: a.Limit - a.Spent - a.Held}
-	rank := p.Rank(eligible, req)
+	rank, decision := p.Decide(eligible, req)
 	if len(rank) == 0 {
-		req.Remaining = 1 << 60
-		if len(p.Rank(eligible, req)) > 0 {
-			return reject(402, "raise budget or reduce max_tokens")
+		for _, c := range decision.Candidates {
+			if c.Excluded == routing.BudgetExclusion {
+				return reject(402, "raise budget or reduce max_tokens")
+			}
 		}
 		return reject(503, "no eligible model, check capabilities, privacy or health")
 	}
@@ -218,14 +222,10 @@ func (s *Server) infer(ctx context.Context, w http.ResponseWriter, q providers.R
 		if i >= 2 || ctx.Err() != nil {
 			break
 		}
-		var t *Target
-		for _, v := range s.Targets {
-			if v.Snapshot().ID == m.ID {
-				t = v
-				break
-			}
-		}
+		t := targets[m.TargetIndex]
+		candidate := &decision.Candidates[m.TargetIndex]
 		if !t.Start() {
+			candidate.Outcome = "Unavailable at dispatch"
 			continue
 		}
 		rid := fmt.Sprintf("%s-%d", id, i)
@@ -237,7 +237,7 @@ func (s *Server) infer(ctx context.Context, w http.ResponseWriter, q providers.R
 			return reject(503, "reservation failed")
 		}
 		q.Model = m.ID
-		ev := Event{ID: id, At: time.Now().UTC(), Provider: m.Provider, Model: m.ID, Reason: p.Explain(m), Reserved: m.Estimate, Attempt: i + 1, Status: "ok", Project: "default", Credential: key, Pricing: "demo-v1", Trace: trace.SpanContextFromContext(ctx).TraceID().String()}
+		ev := Event{Decision: &decision, ID: id, At: time.Now().UTC(), Provider: m.Provider, Model: m.ID, Reason: p.Explain(m), Reserved: m.Estimate, Attempt: i + 1, Status: "ok", Project: "default", Credential: key, Pricing: "demo-v1", Trace: trace.SpanContextFromContext(ctx).TraceID().String()}
 		if w != nil {
 			w.Header().Set("X-Stratos-Route", m.ID)
 		}
@@ -278,8 +278,21 @@ func (s *Server) infer(ctx context.Context, w http.ResponseWriter, q providers.R
 				ev.Cost = int64(v.Usage.Output) * m.Output
 			}
 		}
+		candidate.Outcome = "Completed"
 		if err != nil {
 			ev.Status = "failed"
+			switch {
+			case started:
+				candidate.Outcome = "Stream interrupted"
+			case ctx.Err() != nil:
+				candidate.Outcome = "Request canceled"
+			case errors.Is(err, context.DeadlineExceeded):
+				candidate.Outcome = "Deadline exceeded"
+			case v.Retry:
+				candidate.Outcome = "Retryable failure"
+			default:
+				candidate.Outcome = "Provider failure"
+			}
 		}
 		if e = s.Book.Settle(key, rid, ev.Cost, ev); e != nil {
 			slog.Error("settlement pending", "id", id)

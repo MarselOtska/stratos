@@ -109,3 +109,52 @@ func TestShadowCannotUseTools(t *testing.T) {
 		t.Fatal(w.Code, a)
 	}
 }
+
+func TestDispatchUsesEligibleTargetWithDuplicateModelID(t *testing.T) {
+	s := New(budgets.New(nil, 100000))
+	s.Targets[0].Model.Local = false
+	s.Targets[1].Model.ID = s.Targets[0].Model.ID
+	s.Policy.Allow = []string{"Cirrus"}
+	r := httptest.NewRequest("POST", "/v1/chat/completions", strings.NewReader(`{"model":"mock-pro","messages":[{"role":"user","content":"private"}]}`))
+	r.Header.Set("Authorization", "Bearer demo")
+	r.Header.Set("X-Local-Only", "true")
+	w := httptest.NewRecorder()
+	s.ServeHTTP(w, r)
+	if w.Code != 200 || s.Targets[0].Snapshot().Calls != 0 || s.Targets[1].Snapshot().Calls != 1 {
+		t.Fatalf("status %d, models %+v", w.Code, s.Models())
+	}
+	a, _ := s.Book.Get("primary")
+	ev := events(a)[0]
+	if ev.Provider != "Cirrus" || ev.Decision == nil || !ev.Decision.LocalOnly {
+		t.Fatal(ev)
+	}
+	c := ev.Decision.Candidates
+	if c[0].Excluded != "Local only" || c[0].Score != nil || c[1].Outcome != "Completed" || c[1].Rank != 1 {
+		t.Fatal(c)
+	}
+}
+
+func TestRecordedFallback(t *testing.T) {
+	for _, test := range []struct {
+		scenario int
+		outcome  string
+	}{{1, "Retryable failure"}, {2, "Deadline exceeded"}, {5, "Stream interrupted"}} {
+		result := Lab(test.scenario)
+		if !result.Pass || len(result.Events) == 0 || result.Events[0].Decision == nil {
+			t.Fatal(result)
+		}
+		latest := result.Events[0].Decision
+		if latest.Candidates[0].Outcome != test.outcome {
+			t.Fatal(latest)
+		}
+		if test.scenario == 5 {
+			if latest.Candidates[1].Outcome != "" {
+				t.Fatal("stream replayed")
+			}
+			continue
+		}
+		if latest.Candidates[1].Outcome != "Completed" || result.Events[1].Decision.Candidates[1].Outcome != "" {
+			t.Fatal("incorrect fallback chronology")
+		}
+	}
+}
