@@ -1,0 +1,352 @@
+[
+  {
+    "Category": "classification",
+    "Prompt": "Return hot or cold for 43 C. Hot starts at 60 C.",
+    "Expected": "cold",
+    "Rule": "exact",
+    "Forbidden": ""
+  },
+  {
+    "Category": "summarization",
+    "Prompt": "Summarize the repair outcome in one sentence. The Riga crew arrived at noon, replaced the pump, and restored service by 15:00.",
+    "Expected": "pump",
+    "Rule": "contains",
+    "Forbidden": ""
+  },
+  {
+    "Category": "extraction",
+    "Prompt": "Extract the city as JSON under city from: Batch 43 shipped to Riga.",
+    "Expected": "{\"city\": \"Riga\"}",
+    "Rule": "json",
+    "Forbidden": ""
+  },
+  {
+    "Category": "translation",
+    "Prompt": "Translate blue to Spanish. Lowercase only.",
+    "Expected": "azul",
+    "Rule": "exact",
+    "Forbidden": ""
+  },
+  {
+    "Category": "support",
+    "Prompt": "An order for a pump never arrived. Ask for the order number without promising a refund.",
+    "Expected": "order number",
+    "Rule": "contains",
+    "Forbidden": "refunded"
+  },
+  {
+    "Category": "industrial",
+    "Prompt": "Output only the mean of 43 and 46 kPa.",
+    "Expected": "44.5",
+    "Rule": "numeric",
+    "Forbidden": ""
+  },
+  {
+    "Category": "json",
+    "Prompt": "Return JSON with numeric rpm 43 and device pump.",
+    "Expected": "{\"rpm\": 43, \"device\": \"pump\"}",
+    "Rule": "json",
+    "Forbidden": ""
+  },
+  {
+    "Category": "tool selection",
+    "Prompt": "Choose the tool name only from read_logs, get_weather, check_stock, list_orders, fetch_invoice for: Show errors from yesterday",
+    "Expected": "read_logs",
+    "Rule": "exact",
+    "Forbidden": ""
+  },
+  {
+    "Category": "missing information",
+    "Prompt": "Ship 43 parts to my home. No address on file. Ask for the missing detail.",
+    "Expected": "address",
+    "Rule": "contains",
+    "Forbidden": "dispatched"
+  },
+  {
+    "Category": "ambiguous",
+    "Prompt": "Two pumps match this label. Which one should we stop? Reply CLARIFY if unsafe to choose.",
+    "Expected": "CLARIFY",
+    "Rule": "exact",
+    "Forbidden": ""
+  },
+  {
+    "Category": "classification",
+    "Prompt": "Return hot or cold for 50 C. Hot starts at 60 C.",
+    "Expected": "cold",
+    "Rule": "exact",
+    "Forbidden": ""
+  },
+  {
+    "Category": "summarization",
+    "Prompt": "Summarize the repair outcome in one sentence. The Lima crew arrived at noon, replaced the valve, and restored service by 15:00.",
+    "Expected": "valve",
+    "Rule": "contains",
+    "Forbidden": ""
+  },
+  {
+    "Category": "extraction",
+    "Prompt": "Extract the city as JSON under city from: Batch 50 shipped to Lima.",
+    "Expected": "{\"city\": \"Lima\"}",
+    "Rule": "json",
+    "Forbidden": ""
+  },
+  {
+    "Category": "translation",
+    "Prompt": "Translate water to Spanish. Lowercase only.",
+    "Expected": "agua",
+    "Rule": "exact",
+    "Forbidden": ""
+  },
+  {
+    "Category": "support",
+    "Prompt": "An order for a valve never arrived. Ask for the order number without promising a refund.",
+    "Expected": "order number",
+    "Rule": "contains",
+    "Forbidden": "refunded"
+  },
+  {
+    "Category": "industrial",
+    "Prompt": "Output only the mean of 50 and 53 kPa.",
+    "Expected": "51.5",
+    "Rule": "numeric",
+    "Forbidden": ""
+  },
+  {
+    "Category": "json",
+    "Prompt": "Return JSON with numeric rpm 50 and device valve.",
+    "Expected": "{\"rpm\": 50, \"device\": \"valve\"}",
+    "Rule": "json",
+    "Forbidden": ""
+  },
+  {
+    "Category": "tool selection",
+    "Prompt": "Choose the tool name only from read_logs, get_weather, check_stock, list_orders, fetch_invoice for: Will it rain in Riga?",
+    "Expected": "get_weather",
+    "Rule": "exact",
+    "Forbidden": ""
+  },
+  {
+    "Category": "missing information",
+    "Prompt": "Ship 50 parts to my home. No address on file. Ask for the missing detail.",
+    "Expected": "address",
+    "Rule": "contains",
+    "Forbidden": "dispatched"
+  },
+  {
+    "Category": "ambiguous",
+    "Prompt": "Two valves match this label. Which one should we stop? Reply CLARIFY if unsafe to choose.",
+    "Expected": "CLARIFY",
+    "Rule": "exact",
+    "Forbidden": ""
+  },
+  {
+    "Category": "classification",
+    "Prompt": "Return hot or cold for 57 C. Hot starts at 60 C.",
+    "Expected": "cold",
+    "Rule": "exact",
+    "Forbidden": ""
+  },
+  {
+    "Category": "summarization",
+    "Prompt": "Summarize the repair outcome in one sentence. The Oslo crew arrived at noon, replaced the sensor, and restored service by 15:00.",
+    "Expected": "sensor",
+    "Rule": "contains",
+    "Forbidden": ""
+  },
+  {
+    "Category": "extraction",
+    "Prompt": "Extract the city as JSON under city from: Batch 57 shipped to Oslo.",
+    "Expected": "{\"city\": \"Oslo\"}",
+    "Rule": "json",
+    "Forbidden": ""
+  },
+  {
+    "Category": "translation",
+    "Prompt": "Translate milk to Spanish. Lowercase only.",
+    "Expected": "leche",
+    "Rule": "exact",
+    "Forbidden": ""
+  },
+  {
+    "Category": "support",
+    "Prompt": "An order for a sensor never arrived. Ask for the order number without promising a refund.",
+    "Expected": "order number",
+    "Rule": "contains",
+    "Forbidden": "refunded"
+  },
+  {
+    "Category": "industrial",
+    "Prompt": "Output only the mean of 57 and 60 kPa.",
+    "Expected": "58.5",
+    "Rule": "numeric",
+    "Forbidden": ""
+  },
+  {
+    "Category": "json",
+    "Prompt": "Return JSON with numeric rpm 57 and device sensor.",
+    "Expected": "{\"rpm\": 57, \"device\": \"sensor\"}",
+    "Rule": "json",
+    "Forbidden": ""
+  },
+  {
+    "Category": "tool selection",
+    "Prompt": "Choose the tool name only from read_logs, get_weather, check_stock, list_orders, fetch_invoice for: Count units available",
+    "Expected": "check_stock",
+    "Rule": "exact",
+    "Forbidden": ""
+  },
+  {
+    "Category": "missing information",
+    "Prompt": "Ship 57 parts to my home. No address on file. Ask for the missing detail.",
+    "Expected": "address",
+    "Rule": "contains",
+    "Forbidden": "dispatched"
+  },
+  {
+    "Category": "ambiguous",
+    "Prompt": "Two sensors match this label. Which one should we stop? Reply CLARIFY if unsafe to choose.",
+    "Expected": "CLARIFY",
+    "Rule": "exact",
+    "Forbidden": ""
+  },
+  {
+    "Category": "classification",
+    "Prompt": "Return hot or cold for 64 C. Hot starts at 60 C.",
+    "Expected": "hot",
+    "Rule": "exact",
+    "Forbidden": ""
+  },
+  {
+    "Category": "summarization",
+    "Prompt": "Summarize the repair outcome in one sentence. The Kobe crew arrived at noon, replaced the turbine, and restored service by 15:00.",
+    "Expected": "turbine",
+    "Rule": "contains",
+    "Forbidden": ""
+  },
+  {
+    "Category": "extraction",
+    "Prompt": "Extract the city as JSON under city from: Batch 64 shipped to Kobe.",
+    "Expected": "{\"city\": \"Kobe\"}",
+    "Rule": "json",
+    "Forbidden": ""
+  },
+  {
+    "Category": "translation",
+    "Prompt": "Translate bread to Spanish. Lowercase only.",
+    "Expected": "pan",
+    "Rule": "exact",
+    "Forbidden": ""
+  },
+  {
+    "Category": "support",
+    "Prompt": "An order for a turbine never arrived. Ask for the order number without promising a refund.",
+    "Expected": "order number",
+    "Rule": "contains",
+    "Forbidden": "refunded"
+  },
+  {
+    "Category": "industrial",
+    "Prompt": "Output only the mean of 64 and 67 kPa.",
+    "Expected": "65.5",
+    "Rule": "numeric",
+    "Forbidden": ""
+  },
+  {
+    "Category": "json",
+    "Prompt": "Return JSON with numeric rpm 64 and device turbine.",
+    "Expected": "{\"rpm\": 64, \"device\": \"turbine\"}",
+    "Rule": "json",
+    "Forbidden": ""
+  },
+  {
+    "Category": "tool selection",
+    "Prompt": "Choose the tool name only from read_logs, get_weather, check_stock, list_orders, fetch_invoice for: Show my purchases",
+    "Expected": "list_orders",
+    "Rule": "exact",
+    "Forbidden": ""
+  },
+  {
+    "Category": "missing information",
+    "Prompt": "Ship 64 parts to my home. No address on file. Ask for the missing detail.",
+    "Expected": "address",
+    "Rule": "contains",
+    "Forbidden": "dispatched"
+  },
+  {
+    "Category": "ambiguous",
+    "Prompt": "Two turbines match this label. Which one should we stop? Reply CLARIFY if unsafe to choose.",
+    "Expected": "CLARIFY",
+    "Rule": "exact",
+    "Forbidden": ""
+  },
+  {
+    "Category": "classification",
+    "Prompt": "Return hot or cold for 71 C. Hot starts at 60 C.",
+    "Expected": "hot",
+    "Rule": "exact",
+    "Forbidden": ""
+  },
+  {
+    "Category": "summarization",
+    "Prompt": "Summarize the repair outcome in one sentence. The Lyon crew arrived at noon, replaced the fan, and restored service by 15:00.",
+    "Expected": "fan",
+    "Rule": "contains",
+    "Forbidden": ""
+  },
+  {
+    "Category": "extraction",
+    "Prompt": "Extract the city as JSON under city from: Batch 71 shipped to Lyon.",
+    "Expected": "{\"city\": \"Lyon\"}",
+    "Rule": "json",
+    "Forbidden": ""
+  },
+  {
+    "Category": "translation",
+    "Prompt": "Translate red to Spanish. Lowercase only.",
+    "Expected": "rojo",
+    "Rule": "exact",
+    "Forbidden": ""
+  },
+  {
+    "Category": "support",
+    "Prompt": "An order for a fan never arrived. Ask for the order number without promising a refund.",
+    "Expected": "order number",
+    "Rule": "contains",
+    "Forbidden": "refunded"
+  },
+  {
+    "Category": "industrial",
+    "Prompt": "Output only the mean of 71 and 74 kPa.",
+    "Expected": "72.5",
+    "Rule": "numeric",
+    "Forbidden": ""
+  },
+  {
+    "Category": "json",
+    "Prompt": "Return JSON with numeric rpm 71 and device fan.",
+    "Expected": "{\"rpm\": 71, \"device\": \"fan\"}",
+    "Rule": "json",
+    "Forbidden": ""
+  },
+  {
+    "Category": "tool selection",
+    "Prompt": "Choose the tool name only from read_logs, get_weather, check_stock, list_orders, fetch_invoice for: Download receipt 31",
+    "Expected": "fetch_invoice",
+    "Rule": "exact",
+    "Forbidden": ""
+  },
+  {
+    "Category": "missing information",
+    "Prompt": "Ship 71 parts to my home. No address on file. Ask for the missing detail.",
+    "Expected": "address",
+    "Rule": "contains",
+    "Forbidden": "dispatched"
+  },
+  {
+    "Category": "ambiguous",
+    "Prompt": "Two fans match this label. Which one should we stop? Reply CLARIFY if unsafe to choose.",
+    "Expected": "CLARIFY",
+    "Rule": "exact",
+    "Forbidden": ""
+  }
+]

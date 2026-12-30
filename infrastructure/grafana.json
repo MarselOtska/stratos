@@ -1,0 +1,108 @@
+{
+  "title": "STRATOS operations",
+  "schemaVersion": 40,
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Provider attempts / second",
+      "targets": [
+        {
+          "expr": "rate(stratos_attempts_total[1m])",
+          "refId": "A"
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      }
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Errors / second",
+      "targets": [
+        {
+          "expr": "rate(stratos_errors_total[1m])",
+          "refId": "A"
+        }
+      ],
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      }
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Latency EWMA (ms)",
+      "targets": [
+        {
+          "expr": "stratos_latency_ewma_ms",
+          "refId": "A"
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      }
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Primary spend (USD)",
+      "targets": [
+        {
+          "expr": "stratos_spend_microdollars / 1000000",
+          "refId": "A"
+        }
+      ],
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Active shadows",
+      "targets": [
+        {
+          "expr": "stratos_shadow_active",
+          "refId": "A"
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      }
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Circuit state",
+      "targets": [
+        {
+          "expr": "stratos_circuit",
+          "refId": "A"
+        }
+      ],
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      }
+    }
+  ]
+}

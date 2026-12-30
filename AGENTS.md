@@ -1,0 +1,1 @@
+Use Go 1.27 and Node 24. Check installed versions against Context7 before framework changes. Run gofmt, make test and make test-race. For ledger edits run make test-integration with Docker. Test the dashboard against local mocks. Never introduce live credentials, prompt logging or external failure injection.

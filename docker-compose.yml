@@ -1,0 +1,28 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: local
+    volumes: [ledger:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 3s
+      retries: 20
+  gateway:
+    build: .
+    ports: ["127.0.0.1:${GATEWAY_PORT:-8787}:8787"]
+    environment:
+      DATABASE_URL: postgres://postgres:local@db/postgres
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      OTEL_SERVICE_NAME: stratos
+    depends_on:
+      db: {condition: service_healthy}
+  dashboard:
+    build: apps/dashboard
+    ports: ["127.0.0.1:${DASHBOARD_PORT:-3180}:3180"]
+    environment:
+      GATEWAY_URL: http://gateway:8787
+    depends_on:
+      gateway: {condition: service_healthy}
+volumes:
+  ledger:

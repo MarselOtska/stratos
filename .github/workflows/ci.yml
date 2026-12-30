@@ -1,0 +1,22 @@
+name: verify
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: go build ./... && test -z "$(gofmt -l cmd internal)" && make test test-race test-integration
+      - run: cd apps/dashboard && npm ci && npx playwright install --with-deps chromium && npx tsc --noEmit && npm run build
+      - run: |
+          docker compose up --build --wait --wait-timeout 180
+          cd apps/dashboard && npm test
+      - if: always()
+        run: docker compose down -v

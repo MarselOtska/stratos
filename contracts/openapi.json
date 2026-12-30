@@ -1,0 +1,492 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "STRATOS",
+    "version": "0.1.0"
+  },
+  "security": [
+    {
+      "bearer": []
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  },
+  "paths": {
+    "/health/live": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "JSON, SSE for streaming, or Prometheus text for metrics"
+          },
+          "default": {
+            "description": "Structured error"
+          }
+        },
+        "parameters": [],
+        "security": []
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "JSON, SSE for streaming, or Prometheus text for metrics"
+          },
+          "default": {
+            "description": "Structured error"
+          }
+        },
+        "parameters": [],
+        "security": []
+      }
+    },
+    "/v1/models": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "JSON, SSE for streaming, or Prometheus text for metrics"
+          },
+          "default": {
+            "description": "Structured error"
+          }
+        },
+        "parameters": []
+      }
+    },
+    "/v1/chat/completions": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "JSON, SSE for streaming, or Prometheus text for metrics"
+          },
+          "default": {
+            "description": "Structured error"
+          }
+        },
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "model",
+                  "messages"
+                ],
+                "properties": {
+                  "model": {
+                    "type": "string"
+                  },
+                  "messages": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "role",
+                        "content"
+                      ],
+                      "properties": {
+                        "role": {
+                          "enum": [
+                            "user",
+                            "system",
+                            "assistant"
+                          ]
+                        },
+                        "content": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  },
+                  "stream": {
+                    "type": "boolean"
+                  },
+                  "max_tokens": {
+                    "type": "integer",
+                    "maximum": 8192
+                  },
+                  "tools": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  },
+                  "response_format": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/metrics": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "JSON, SSE for streaming, or Prometheus text for metrics"
+          },
+          "default": {
+            "description": "Structured error"
+          }
+        },
+        "parameters": []
+      }
+    },
+    "/api/v1/providers": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "JSON, SSE for streaming, or Prometheus text for metrics"
+          },
+          "default": {
+            "description": "Structured error"
+          }
+        },
+        "parameters": []
+      }
+    },
+    "/api/v1/models": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "JSON, SSE for streaming, or Prometheus text for metrics"
+          },
+          "default": {
+            "description": "Structured error"
+          }
+        },
+        "parameters": []
+      }
+    },
+    "/api/v1/requests": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "JSON, SSE for streaming, or Prometheus text for metrics"
+          },
+          "default": {
+            "description": "Structured error"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/requests/{id}": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "JSON, SSE for streaming, or Prometheus text for metrics"
+          },
+          "default": {
+            "description": "Structured error"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/usage": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "JSON, SSE for streaming, or Prometheus text for metrics"
+          },
+          "default": {
+            "description": "Structured error"
+          }
+        },
+        "parameters": []
+      }
+    },
+    "/api/v1/costs": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "JSON, SSE for streaming, or Prometheus text for metrics"
+          },
+          "default": {
+            "description": "Structured error"
+          }
+        },
+        "parameters": []
+      }
+    },
+    "/api/v1/routing-decisions": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "JSON, SSE for streaming, or Prometheus text for metrics"
+          },
+          "default": {
+            "description": "Structured error"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/evaluations": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "JSON, SSE for streaming, or Prometheus text for metrics"
+          },
+          "default": {
+            "description": "Structured error"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "post": {
+        "responses": {
+          "200": {
+            "description": "JSON, SSE for streaming, or Prometheus text for metrics"
+          },
+          "default": {
+            "description": "Structured error"
+          }
+        },
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "model",
+                  "messages"
+                ],
+                "properties": {
+                  "model": {
+                    "type": "string"
+                  },
+                  "messages": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "role",
+                        "content"
+                      ],
+                      "properties": {
+                        "role": {
+                          "enum": [
+                            "user",
+                            "system",
+                            "assistant"
+                          ]
+                        },
+                        "content": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  },
+                  "stream": {
+                    "type": "boolean"
+                  },
+                  "max_tokens": {
+                    "type": "integer",
+                    "maximum": 8192
+                  },
+                  "tools": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  },
+                  "response_format": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/evaluations/{id}": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "JSON, SSE for streaming, or Prometheus text for metrics"
+          },
+          "default": {
+            "description": "Structured error"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/budgets": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "JSON, SSE for streaming, or Prometheus text for metrics"
+          },
+          "default": {
+            "description": "Structured error"
+          }
+        },
+        "parameters": []
+      }
+    },
+    "/api/v1/budgets/{id}": {
+      "put": {
+        "responses": {
+          "200": {
+            "description": "JSON, SSE for streaming, or Prometheus text for metrics"
+          },
+          "default": {
+            "description": "Structured error"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/policy": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "JSON, SSE for streaming, or Prometheus text for metrics"
+          },
+          "default": {
+            "description": "Structured error"
+          }
+        },
+        "parameters": []
+      },
+      "put": {
+        "responses": {
+          "200": {
+            "description": "JSON, SSE for streaming, or Prometheus text for metrics"
+          },
+          "default": {
+            "description": "Structured error"
+          }
+        },
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/overview": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "JSON, SSE for streaming, or Prometheus text for metrics"
+          },
+          "default": {
+            "description": "Structured error"
+          }
+        },
+        "parameters": []
+      }
+    },
+    "/api/v1/lab/{id}": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "JSON, SSE for streaming, or Prometheus text for metrics"
+          },
+          "default": {
+            "description": "Structured error"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
