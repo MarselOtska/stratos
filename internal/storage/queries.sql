@@ -19,3 +19,14 @@ SELECT to_char(occurred_at AT TIME ZONE 'UTC',sqlc.arg(pattern)::text)::text AS 
 FROM usage_events
 WHERE occurred_at >= sqlc.arg(start_at) AND occurred_at < sqlc.arg(end_at)
 GROUP BY 1,2,3,4,5,6 ORDER BY 1 DESC,2,3,4,5,6;
+
+-- name: ShadowPage :many
+SELECT attempt_id, occurred_at, event
+FROM usage_events
+WHERE ledger = 'shadow'
+  AND (occurred_at, attempt_id) < (sqlc.arg(before_at)::timestamptz, sqlc.arg(before_id)::text)
+  AND (sqlc.arg(run)::text = '' OR event#>>'{Comparison,Run}' = sqlc.arg(run)::text)
+  AND (sqlc.arg(direction)::text = '' OR
+       (event#>>'{Comparison,Primary,Model}') || ' → ' || (event#>>'{Comparison,Shadow,Model}') = sqlc.arg(direction)::text)
+ORDER BY occurred_at DESC, attempt_id DESC
+LIMIT sqlc.arg(page_size);

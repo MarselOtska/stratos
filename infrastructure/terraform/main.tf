@@ -89,10 +89,11 @@ resource "docker_image" "dashboard" {
 }
 
 resource "docker_container" "db" {
-  name  = "stratos-terraform-db"
-  image = docker_image.postgres.image_id
-  env   = ["POSTGRES_PASSWORD=${var.postgres_password}"]
-  wait  = true
+  name    = "stratos-terraform-db"
+  image   = docker_image.postgres.image_id
+  restart = "unless-stopped"
+  env     = ["POSTGRES_PASSWORD=${var.postgres_password}"]
+  wait    = true
   healthcheck {
     test     = ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
     interval = "3s"

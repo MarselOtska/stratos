@@ -52,6 +52,7 @@ type Report = {
   Legacy: number;
   Summary: Summary;
   Data: Pair[];
+  Next?: string;
 };
 const usd = (x: number) => "$" + (x / 1e6).toFixed(6);
 const signed = (n: number, suffix: string, digits = 0) =>
@@ -71,17 +72,21 @@ export function Shadow({
 }) {
   const [run, setRun] = useState(""),
     [direction, setDirection] = useState(""),
+    [trail, setTrail] = useState<string[]>([]),
     [lab, showLab] = useState<Report>(),
     [id, select] = useState(""),
     [pending, wait] = useState(false),
     [error, fail] = useState("");
+  // Cursors of the older pages opened so far. The last one is on screen.
+  const before = trail.at(-1) || "";
   const q = useQuery({
-    queryKey: ["comparisons", run, direction],
+    queryKey: ["comparisons", run, direction, before],
     queryFn: () =>
       load(
-        "evaluations/comparisons?" + new URLSearchParams({ run, direction }),
+        "evaluations/comparisons?" +
+          new URLSearchParams({ run, direction, before }),
       ),
-    refetchInterval: 5000,
+    refetchInterval: before ? false : 5000,
     retry: false,
     placeholderData: (previous) => previous,
     enabled: !lab,
@@ -104,7 +109,12 @@ export function Shadow({
       wait(false);
     }
   }
+  function turn(next: string[]) {
+    setTrail(next);
+    select("");
+  }
   function reset() {
+    setTrail([]);
     setRun("");
     setDirection("");
     showLab(undefined);
@@ -142,11 +152,11 @@ export function Shadow({
                 value={run}
                 onChange={(e) => {
                   setRun(e.target.value);
-                  select("");
+                  turn([]);
                 }}
               >
-                <option value="">All runs ({r.Runs.length})</option>
-                {r.Runs.map((x) => (
+                <option value="">All runs</option>
+                {[...new Set([run, ...r.Runs])].filter(Boolean).map((x) => (
                   <option key={x} value={x}>
                     {x.slice(0, 12)}
                   </option>
@@ -159,13 +169,15 @@ export function Shadow({
                 value={direction}
                 onChange={(e) => {
                   setDirection(e.target.value);
-                  select("");
+                  turn([]);
                 }}
               >
                 <option value="">Both directions</option>
-                {r.Directions.map((x) => (
-                  <option key={x}>{x}</option>
-                ))}
+                {[...new Set([direction, ...r.Directions])]
+                  .filter(Boolean)
+                  .map((x) => (
+                    <option key={x}>{x}</option>
+                  ))}
               </select>
             </label>
             {(run || direction) && (
@@ -183,6 +195,34 @@ export function Shadow({
           </>
         )}
       </div>
+      {!lab && (r.Next || before) && (
+        <nav className="history-pages" aria-label="Comparison history pages">
+          <p aria-live="polite">
+            <strong>Page {trail.length + 1}</strong>
+            {r.Data.length > 0 && (
+              <>
+                {" · "}
+                {new Date(r.Data[r.Data.length - 1].At).toLocaleString()} to{" "}
+                {new Date(r.Data[0].At).toLocaleString()}
+              </>
+            )}
+            <br />
+            Figures and filter choices cover this page only.
+          </p>
+          <button
+            disabled={!before || q.isPlaceholderData}
+            onClick={() => turn(trail.slice(0, -1))}
+          >
+            Newer
+          </button>
+          <button
+            disabled={!r.Next || q.isPlaceholderData}
+            onClick={() => turn([...trail, r.Next!])}
+          >
+            Older
+          </button>
+        </nav>
+      )}
       {error && (
         <p role="alert" className="red">
           {error}
@@ -368,7 +408,7 @@ export function Shadow({
       )}
       {r.Legacy > 0 && (
         <p>
-          {r.Legacy} older shadow records have no stored comparison and are
+          {r.Legacy} older shadow records in this window have no stored comparison and are
           excluded.
         </p>
       )}

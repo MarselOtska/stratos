@@ -34,6 +34,58 @@ func (q *Queries) RecordUsage(ctx context.Context, arg RecordUsageParams) error 
 	return err
 }
 
+const shadowPage = `-- name: ShadowPage :many
+SELECT attempt_id, occurred_at, event
+FROM usage_events
+WHERE ledger = 'shadow'
+  AND (occurred_at, attempt_id) < ($1::timestamptz, $2::text)
+  AND ($3::text = '' OR event#>>'{Comparison,Run}' = $3::text)
+  AND ($4::text = '' OR
+       (event#>>'{Comparison,Primary,Model}') || ' → ' || (event#>>'{Comparison,Shadow,Model}') = $4::text)
+ORDER BY occurred_at DESC, attempt_id DESC
+LIMIT $5
+`
+
+type ShadowPageParams struct {
+	BeforeAt  time.Time `json:"before_at"`
+	BeforeID  string    `json:"before_id"`
+	Run       string    `json:"run"`
+	Direction string    `json:"direction"`
+	PageSize  int32     `json:"page_size"`
+}
+
+type ShadowPageRow struct {
+	AttemptID  string    `json:"attempt_id"`
+	OccurredAt time.Time `json:"occurred_at"`
+	Event      []byte    `json:"event"`
+}
+
+func (q *Queries) ShadowPage(ctx context.Context, arg ShadowPageParams) ([]ShadowPageRow, error) {
+	rows, err := q.db.Query(ctx, shadowPage,
+		arg.BeforeAt,
+		arg.BeforeID,
+		arg.Run,
+		arg.Direction,
+		arg.PageSize,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ShadowPageRow{}
+	for rows.Next() {
+		var i ShadowPageRow
+		if err := rows.Scan(&i.AttemptID, &i.OccurredAt, &i.Event); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const usageReport = `-- name: UsageReport :many
 SELECT to_char(occurred_at AT TIME ZONE 'UTC',$1::text)::text AS period,
        ledger,

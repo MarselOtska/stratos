@@ -562,6 +562,28 @@ dialog p {
   color: #f8c767;
   align-self: center;
 }
+.history-pages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.history-pages p {
+  flex: 1 1 260px;
+  margin: 0;
+  color: var(--muted);
+}
+.history-pages button {
+  min-height: 40px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+}
+@media (max-width: 720px) {
+  .history-pages p {
+    flex-basis: 100%;
+  }
+}
 .shadow-view .cost-filter .simulate {
   padding: 10px 14px;
 }

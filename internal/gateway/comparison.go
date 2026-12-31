@@ -1,9 +1,14 @@
 package gateway
 
 import (
+	"encoding/json"
+	"errors"
 	"net/http"
 	"regexp"
+	"stratos/internal/budgets"
 	"stratos/internal/evaluation"
+	"strings"
+	"unicode/utf8"
 )
 
 var runID = regexp.MustCompile("^[a-f0-9]{32}$")
@@ -18,6 +23,8 @@ type comparisonReport struct {
 	Legacy     int
 	Summary    evaluation.Summary
 	Data       []evaluation.Pair
+	// Next is the cursor for older records. It is empty on the last page.
+	Next string
 }
 
 func comparisons(rows []Event, run, direction string) comparisonReport {
@@ -51,12 +58,40 @@ func comparisons(rows []Event, run, direction string) comparisonReport {
 	result.Summary = evaluation.Summarize(result.Data)
 	return result
 }
+
+// shadowPage loads one page of retained shadow events, newest first.
+func (s *Server) shadowPage(r *http.Request, run, direction string) ([]Event, string, error) {
+	rows, next, e := s.Book.ShadowHistory(r.Context(), run, direction, r.URL.Query().Get("before"))
+	out := make([]Event, len(rows))
+	for i, row := range rows {
+		json.Unmarshal(row, &out[i])
+	}
+	return out, next, e
+}
 func (s *Server) comparisonReport(w http.ResponseWriter, r *http.Request) {
-	a, e := s.Book.Get("shadow")
+	q := r.URL.Query()
+	run, direction := q.Get("run"), q.Get("direction")
+	// PostgreSQL text cannot hold these.
+	if strings.ContainsRune(run+direction, 0) || !utf8.ValidString(run) || !utf8.ValidString(direction) {
+		fail(w, 400, "invalid comparison filter")
+		return
+	}
+	rows, next, e := s.shadowPage(r, run, direction)
+	result := comparisons(rows, run, direction)
+	if e == nil && (run != "" || direction != "") {
+		// Filter choices describe the unfiltered page at the same position.
+		rows, _, e = s.shadowPage(r, "", "")
+		all := comparisons(rows, "", "")
+		result.Runs, result.Directions, result.Legacy = all.Runs, all.Directions, all.Legacy
+	}
+	if errors.Is(e, budgets.BadCursor) {
+		fail(w, 400, "invalid history cursor")
+		return
+	}
 	if e != nil {
 		fail(w, 503, "shadow ledger unavailable")
 		return
 	}
-	q := r.URL.Query()
-	send(w, 200, comparisons(events(a), q.Get("run"), q.Get("direction")))
+	result.Next = next
+	send(w, 200, result)
 }

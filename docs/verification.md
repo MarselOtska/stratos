@@ -61,7 +61,7 @@ Direct calls bypass the gateway, so their resource columns are omitted. CPU is t
 
 The [frontend inventory](frontend-licenses.txt) lists installed direct dependency versions and license metadata. pgx v5.14.1 is MIT and OpenTelemetry Go v1.48.0 is Apache-2.0. The Docker and npm lockfiles should be reviewed again before release. No full transitive license audit was performed.
 
-Deferred work includes Redis coordination, Testcontainers, shadcn components, Python or judge services and cloud rollout. The dashboard uses custom accessible controls, React Flow and ECharts. Add multi-project and per-key assignment, a durable evaluation history and calibrated quality priors for evaluation-driven production routing. Savings scenarios reprice the selected tokens using current configured rates; they do not measure savings from switching real models.
+Deferred work includes Redis coordination, Testcontainers, shadcn components, Python or judge services and cloud rollout. The dashboard uses custom accessible controls, React Flow and ECharts. Add multi-project and per-key assignment and calibrated quality priors for evaluation-driven production routing. Savings scenarios reprice the selected tokens using current configured rates; they do not measure savings from switching real models.
 
 
 ## Cost archive verification
@@ -75,6 +75,8 @@ Go tests cover all ten exclusion reasons, unscored excluded models, fallback chr
 ## Shadow evaluation verification
 
 Go tests cover every pair outcome, the populations behind each summary figure, run and direction filters, rejected run IDs, duplicate and legacy records, and a pair whose primary has left the explorer. They also check that prompts and outputs stay out of the report. Chromium filters by run and direction, selects a pair with the keyboard, runs the isolated regression, returns to live results and checks the 390 px layout.
+
+On 31 December 2026 a PostgreSQL test stored 1,003 shadow records and read them back in three pages. It checks order, page edges inside groups with equal timestamps, archive-wide filters, legacy counts and rejected cursors. All five Playwright tests passed against a native gateway and PostgreSQL 17. The paging test uses stubbed responses. A separate check opened page two of about 1,200 seeded records in Chrome at 1440, 820 and 390 px. The container images were not rebuilt for this change because the local Docker engine was overloaded.
 
 ## Observability and local deployment verification
 

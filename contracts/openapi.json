@@ -719,7 +719,7 @@
       "get": {
         "responses": {
           "200": {
-            "description": "Runs, model directions, summary and paired shadow measurements"
+            "description": "One page of up to 500 shadow records, newest first, with its runs, directions and summary. Next is empty on the last page"
           },
           "default": {
             "description": "Structured error"
@@ -738,6 +738,14 @@
             "in": "query",
             "name": "direction",
             "description": "Primary and shadow model IDs, for example mock-pro → mock-fast",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "before",
+            "description": "Opaque Next cursor from the previous page. Returns older records",
             "schema": {
               "type": "string"
             }

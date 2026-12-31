@@ -146,3 +146,87 @@ test("shadow comparison filters pairs and isolates the regression", async ({
     await page.evaluate(() => document.body.scrollWidth),
   ).toBeLessThanOrEqual(390);
 });
+test("shadow history pages through older records", async ({ page }) => {
+  const side = (Model: string) => ({
+    Provider: "Atlas",
+    Model,
+    MS: 10,
+    Input: 1,
+    Output: 1,
+    Cost: 1,
+    Confirmed: true,
+    Status: "ok",
+    Object: true,
+  });
+  const run = "a".repeat(32);
+  const asked: string[] = [];
+  await page.route("**/api/v1/evaluations/comparisons?*", (route) => {
+    const q = new URL(route.request().url()).searchParams;
+    const before = q.get("before") || "";
+    asked.push(before);
+    return route.fulfill({
+      json: {
+        Runs: before ? [run] : [],
+        Directions: ["mock-pro → mock-fast"],
+        Legacy: 0,
+        Next: before || q.get("run") ? "" : "older-cursor",
+        Summary: {
+          Pairs: 1,
+          Successful: 1,
+          Failures: 0,
+          Checked: 1,
+          Passed: 1,
+          Regressions: 0,
+          Improvements: 0,
+          Lower: 0.2,
+          Upper: 1,
+          PrimaryMS: 10,
+          ShadowMS: 10,
+          PrimaryCost: 1,
+          ShadowCost: 1,
+          PrimaryTokens: 2,
+          ShadowTokens: 2,
+        },
+        Data: [
+          {
+            ID: before ? "older-pair" : "newest-pair",
+            Run: run,
+            Rule: "json-object-v1",
+            Strategy: "auto",
+            Result: "Both valid",
+            At: before ? "2026-12-01T10:00:00Z" : "2026-12-31T10:00:00Z",
+            Sample: 1,
+            Primary: side("mock-pro"),
+            Shadow: side("mock-fast"),
+          },
+        ],
+      },
+    });
+  });
+  await page.goto(process.env.CONSOLE_URL || "http://localhost:3180");
+  await page.locator("aside").getByText("Shadow evaluation").click();
+  const view = page.locator(".shadow-view");
+  const pages = view.getByRole("navigation", {
+    name: "Comparison history pages",
+  });
+  const newer = pages.getByRole("button", { name: "Newer" });
+  const older = pages.getByRole("button", { name: "Older" });
+  await expect(newer).toBeDisabled();
+  await older.press("Enter");
+  await expect(pages).toContainText("Page 2");
+  await expect(view.locator("tbody tr")).toContainText("older-pair");
+  await expect(older).toBeDisabled();
+  expect(asked.at(-1)).toBe("older-cursor");
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(
+    await page.evaluate(() => document.body.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+  await newer.click();
+  await expect(view.locator("tbody tr")).toContainText("newest-pair");
+  await older.click();
+  // A filter restarts at the newest page and keeps a run that page does not list.
+  await view.getByLabel("Sample run").selectOption(run);
+  await expect(pages).toHaveCount(0);
+  await expect(view.getByLabel("Sample run")).toHaveValue(run);
+  await expect(view.locator("tbody tr")).toContainText("newest-pair");
+});
