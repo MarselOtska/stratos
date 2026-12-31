@@ -71,7 +71,7 @@ See the [50 synthetic tasks](scenarios/v1.json), [evaluation baseline](docs/eval
 
 ## Contributing
 
-Run `make test test-race test-integration` and `cd apps/dashboard && npm test` with both servers running. Include a regression test for changes to billing, authorization or streaming. Keep sample data synthetic. Document any change to the compatibility subset or measured behavior.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, checks and the rules for test data.
 
 Maintained by Marsel Otska · [MIT](LICENSE)
 

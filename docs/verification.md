@@ -29,13 +29,39 @@ The fuzz target runs seeds under go test. For a longer run use go test ./interna
 
 Start make run and go run ./cmd/mock-provider separately. On macOS with OrbStack run DURATION=2s VUS=10 make benchmark to reproduce the smoke configuration. The k6 image digest is pinned. Each mode runs sequentially with no warmup. Payload contains one user message with the four-byte text ping, 256 output cap and a stream flag. Direct calls reach the standalone 24 ms mock. Pinned requests use the in-process 24 ms mock with admission, accounting and telemetry enabled. Auto can choose either 24 ms or 9 ms. Stream checks DONE and shadow requests opt in to best-effort background work. The native run used the in-memory ledger and no OTLP export.
 
-The raw client timings include HTTP, scheduling and provider delay. Differences between runs cannot isolate gateway overhead. To investigate overhead, correlate individual request traces and subtract upstream span time from total server duration. For sustained work, run isolated repetitions with explicit warmup and report rejections separately. Increase RPM, the test budget and pool capacity deliberately before 50, 100 or 500 VUs. These loads, separate feature ablations, CPU, RSS, connections and goroutine profiles were not measured. On Linux use an isolated Docker network or adjust the benchmark URL for host reachability.
+The raw client timings include HTTP, scheduling and provider delay. Differences between runs cannot isolate gateway overhead. To investigate overhead, correlate individual request traces and subtract upstream span time from total server duration. For sustained work, run isolated repetitions with explicit warmup and report rejections separately. Increase RPM, the test budget and pool capacity deliberately before 50, 100 or 500 VUs. Separate feature ablations and connection counts were not measured. On Linux use an isolated Docker network or adjust the benchmark URL for host reachability.
+
+### Higher concurrency
+
+Run on 31 December 2026 with 10 seconds per mode, one repetition, no warmup and the in-memory ledger. The gateway used RPM=1000000000, LIMIT_MICRO_USD=1000000000 and POOL_SLOTS=1000. Raw output is in [load.txt](../benchmarks/load.txt).
+
+The machine was heavily loaded by unrelated containers and applications. One-minute load averages before each group were 134, 80 and 46 on an M4. Read these figures as a correctness check under contention. They do not support comparing modes or estimating gateway overhead or capacity.
+
+| VUs | Mode | Requests/s | Median | p95 | Failed | Peak CPU | Peak RSS | Peak goroutines |
+|---|---|---|---|---|---|---|---|---|
+| 50 | direct | 1,207 | 29.63ms | 88.04ms | 0 of 12,124 | - | - | - |
+| 50 | pinned | 1,402 | 30.42ms | 61.55ms | 0 of 14,062 | 25.7% | 23.8 MiB | 106 |
+| 50 | auto | 865 | 42.2ms | 131.71ms | 0 of 8,751 | 26.8% | 23.0 MiB | 106 |
+| 50 | stream | 1,138 | 33.07ms | 91.26ms | 0 of 11,428 | 37.6% | 23.5 MiB | 106 |
+| 50 | shadow | 1,570 | 28.27ms | 49.16ms | 0 of 15,736 | 30.0% | 26.1 MiB | 109 |
+| 100 | direct | 2,516 | 28.21ms | 71.55ms | 0 of 25,218 | - | - | - |
+| 100 | pinned | 2,654 | 29.27ms | 59.64ms | 0 of 26,659 | 47.8% | 29.4 MiB | 206 |
+| 100 | auto | 2,252 | 32.65ms | 93.4ms | 0 of 22,625 | 44.3% | 29.3 MiB | 204 |
+| 100 | stream | 1,160 | 40.31ms | 308.43ms | 0 of 11,818 | 41.7% | 29.4 MiB | 206 |
+| 100 | shadow | 2,080 | 32.99ms | 111ms | 0 of 20,864 | 41.2% | 29.2 MiB | 207 |
+| 500 | direct | 12,581 | 25.7ms | 59.59ms | 0 of 127,606 | - | - | - |
+| 500 | pinned | 6,084 | 29.69ms | 237.14ms | 0 of 81,613 | 143.8% | 57.3 MiB | 899 |
+| 500 | auto | 1,073 | 40.53ms | 321.42ms | 2 of 36,500 | 104.4% | 49.8 MiB | 673 |
+| 500 | stream | 2,824 | 45.16ms | 667.17ms | 0 of 32,244 | 105.9% | 51.2 MiB | 686 |
+| 500 | shadow | 783 | 152.21ms | 1.05s | 0 of 13,475 | 38.3% | 49.3 MiB | 533 |
+
+Direct calls bypass the gateway, so their resource columns are omitted. CPU is the highest ps reading, which is a decaying average. For the two failures k6 reported one EOF and one closed idle connection. Their cause was not investigated.
 
 ## Scope and dependencies
 
 The [frontend inventory](frontend-licenses.txt) lists installed direct dependency versions and license metadata. pgx v5.14.1 is MIT and OpenTelemetry Go v1.48.0 is Apache-2.0. The Docker and npm lockfiles should be reviewed again before release. No full transitive license audit was performed.
 
-Deferred work includes Redis coordination, Testcontainers, shadcn components, Python or judge services, Terraform and cloud rollout. The dashboard uses custom accessible controls, React Flow and ECharts. Add multi-project and per-key assignment, budget comparisons, a durable evaluation history and calibrated quality priors for evaluation-driven production routing.
+Deferred work includes Redis coordination, Testcontainers, shadcn components, Python or judge services and cloud rollout. The dashboard uses custom accessible controls, React Flow and ECharts. Add multi-project and per-key assignment, a durable evaluation history and calibrated quality priors for evaluation-driven production routing. Savings scenarios reprice the selected tokens using current configured rates; they do not measure savings from switching real models.
 
 
 ## Cost archive verification
@@ -49,3 +75,11 @@ Go tests cover all ten exclusion reasons, unscored excluded models, fallback chr
 ## Shadow evaluation verification
 
 Go tests cover every pair outcome, the populations behind each summary figure, run and direction filters, rejected run IDs, duplicate and legacy records, and a pair whose primary has left the explorer. They also check that prompts and outputs stay out of the report. Chromium filters by run and direction, selects a pair with the keyboard, runs the isolated regression, returns to live results and checks the 390 px layout.
+
+## Observability and local deployment verification
+
+On 31 December 2026, `make test test-race`, `make test-integration`, strict TypeScript checking, and Go formatting checks passed. Telemetry tests cover request statuses, fallback counts, streaming flushes and TTFT, cumulative histogram buckets, dropped shadows, span names, and exclusion of prompt content from metrics and spans.
+
+OpenTofu validated and applied the local Docker stack with public demo credentials after restarting OrbStack and selecting its matching Docker context and builder. Both images built successfully; a subsequent plan reported no changes. All four Playwright tests passed against this PostgreSQL-backed deployment, including savings scenarios, keyboard interactions, routing, shadow comparisons and mobile layout. No cloud deployment or paid provider was used.
+
+The benchmark runner was checked with a stub Docker command: it runs all requested modes and returns a nonzero exit status if k6 fails. The two failures in the earlier high-concurrency measurements remain unexplained; the successful functional checks above do not resolve them.

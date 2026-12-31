@@ -12,3 +12,7 @@ services:
   grafana:
     image: grafana/grafana:12.1.0
     ports: ["127.0.0.1:3300:3000"]
+    volumes:
+      - ./infrastructure/grafana-datasource.yml:/etc/grafana/provisioning/datasources/stratos.yml:ro
+      - ./infrastructure/grafana-dashboards.yml:/etc/grafana/provisioning/dashboards/stratos.yml:ro
+      - ./infrastructure/grafana.json:/var/lib/grafana/dashboards/stratos.json:ro

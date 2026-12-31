@@ -83,6 +83,7 @@ func main() {
 		}
 	}
 	for _, t := range s.Targets {
+		t.Slots = make(chan struct{}, num("POOL_SLOTS", 32))
 		t.Threshold = num("BREAKER_THRESHOLD", 3)
 		t.Cooldown = time.Duration(num("COOLDOWN_MS", 10000)) * time.Millisecond
 	}

@@ -54,4 +54,33 @@ The following project READMEs were consulted during implementation.
 
 ## Operations
 
-Use docker compose -f docker-compose.yml -f infrastructure/observe.yml up --build for the optional telemetry overlay. Set Grafana's default Prometheus source to http://prometheus:9090 and import infrastructure/grafana.json. Jaeger UI uses localhost port 16686. The overlay configuration was syntax checked only. Only gateway, primary/shadow and provider spans are implemented. Metrics expose attempt and error counts, EWMA, circuit, spend and active shadows. Add histograms, authentication spans, retry and dropped-work counters, storage alerts, distributed rate limits and admission fairness before a shared rollout.
+Use docker compose -f docker-compose.yml -f infrastructure/observe.yml up --build for the optional telemetry overlay. Grafana starts on localhost port 3300 with the Prometheus source and the STRATOS operations dashboard provisioned. Its admin login is the image default, so keep the loopback binding. Jaeger UI uses localhost port 16686.
+
+Each inference request produces a gateway span with children for authentication and the primary attempt chain. Under primary and shadow sit route, budget.reserve, provider, budget.settle and retry.wait spans. Failed spans carry a fixed description because an upstream error can quote content.
+
+| Metric | Meaning |
+|---|---|
+| stratos_requests_total by code, stratos_requests_active | Inference requests including rejections (401, 402, 429, 503) |
+| stratos_request_duration_seconds | Server time per inference request, rejections included |
+| stratos_attempt_duration_seconds, stratos_ttft_seconds | Provider time and streaming first token by ledger, provider and model |
+| stratos_fallbacks_total by ledger | Attempts dispatched to a candidate other than the first ranked |
+| stratos_shadow_dropped_total, stratos_shadow_rejected_total | Sampled shadows not started because workers were busy, and shadows refused by policy, budget or provider availability |
+| stratos_evaluations_total by result | Shadow comparison outcomes |
+| stratos_attempts_total, stratos_errors_total, stratos_latency_ewma_ms, stratos_circuit | Pool state by provider and model |
+| stratos_spend_microdollars, stratos_shadow_active, stratos_goroutines, stratos_heap_bytes | Current process and ledger state |
+
+Labels hold configured names and fixed outcomes only, so clients cannot create series. Counters are process-local and restart at zero. Add storage alerts, distributed rate limits and admission fairness before a shared rollout.
+
+[infrastructure/terraform](../infrastructure/terraform/main.tf) runs PostgreSQL, the gateway and the console on the local Docker engine with supplied credentials. It creates no cloud resources. The credentials are stored in plain text in Terraform state, so keep that state private.
+
+With Docker running, use OpenTofu (or replace `tofu` with `terraform`):
+
+```sh
+export TF_VAR_api_key=demo TF_VAR_admin_key=demo-admin
+export TF_VAR_postgres_password=localtest12345
+tofu -chdir=infrastructure/terraform init
+tofu -chdir=infrastructure/terraform plan
+tofu -chdir=infrastructure/terraform apply
+```
+
+These are public local-demo credentials. The console uses `demo-admin` by default; change its operator key if you supply another value. Stop the Compose stack first or supply different `TF_VAR_gateway_port` and `TF_VAR_dashboard_port` values. On OrbStack, set `DOCKER_CONTEXT=orbstack BUILDX_BUILDER=orbstack` in the environment so the image builder and provider use the same engine. The default endpoints are http://localhost:8787 and http://localhost:3180. `tofu -chdir=infrastructure/terraform destroy` removes this stack, including its ledger volume.

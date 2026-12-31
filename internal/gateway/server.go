@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/codes"
 	"go.opentelemetry.io/otel/trace"
 	"io"
 	"log/slog"
@@ -39,6 +40,7 @@ type Server struct {
 	count      int
 	RPM        int
 	Lab        bool
+	stats      metrics
 }
 type RateLimiter interface{ Allowed() bool }
 
@@ -101,7 +103,15 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	ctx, span := otel.Tracer("stratos").Start(r.Context(), "gateway")
 	defer span.End()
 	r = r.WithContext(ctx)
+	if path == "/v1/chat/completions" && r.Method == "POST" {
+		rec := &statusWriter{ResponseWriter: w}
+		w = rec
+		done := s.stats.begin()
+		defer func() { done(rec.status()) }()
+	}
+	_, auth := otel.Tracer("stratos").Start(ctx, "authenticate")
 	admin := r.Header.Get("Authorization") == "Bearer "+s.Admin
+	auth.End()
 	if !admin && (!strings.HasPrefix(path, "/v1/") || r.Header.Get("Authorization") != "Bearer "+s.Key) {
 		fail(w, 401, "bearer credential required")
 		return
@@ -177,8 +187,17 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				s.infer(c, nil, q, p, id, "shadow", true, run, &event)
 			}()
 		default:
+			s.stats.add("stratos_shadow_dropped_total")
 		}
 	}
+}
+
+// spanEnd records a fixed description because upstream errors may quote content.
+func spanEnd(span trace.Span, err error, description string) {
+	if err != nil {
+		span.SetStatus(codes.Error, description)
+	}
+	span.End()
 }
 
 type Event struct {
@@ -200,6 +219,8 @@ func (s *Server) infer(ctx context.Context, w http.ResponseWriter, q providers.R
 	reject := func(n int, msg string) (Event, bool) {
 		if w != nil {
 			fail(w, n, msg)
+		} else {
+			s.stats.add("stratos_shadow_rejected_total")
 		}
 		return Event{}, false
 	}
@@ -219,7 +240,9 @@ func (s *Server) infer(ctx context.Context, w http.ResponseWriter, q providers.R
 		}
 	}
 	req := routing.Request{Model: q.Model, Local: local, Tools: len(q.Tools) > 0, JSON: q.Format != nil, Input: size, Output: q.Max, Remaining: a.Limit - a.Spent - a.Held}
+	_, routed := otel.Tracer("stratos").Start(ctx, "route")
 	rank, decision := p.Decide(eligible, req)
+	routed.End()
 	if len(rank) == 0 {
 		for _, c := range decision.Candidates {
 			if c.Excluded == routing.BudgetExclusion {
@@ -240,12 +263,18 @@ func (s *Server) infer(ctx context.Context, w http.ResponseWriter, q providers.R
 			continue
 		}
 		rid := fmt.Sprintf("%s-%d", id, i)
-		if e = s.Book.Reserve(key, rid, m.Estimate); e != nil {
+		_, held := otel.Tracer("stratos").Start(ctx, "budget.reserve")
+		e = s.Book.Reserve(key, rid, m.Estimate)
+		spanEnd(held, e, "reservation refused")
+		if e != nil {
 			t.Cancel()
 			if errors.Is(e, budgets.Denied) {
 				return reject(402, e.Error())
 			}
 			return reject(503, "reservation failed")
+		}
+		if i > 0 {
+			s.stats.add(fmt.Sprintf("stratos_fallbacks_total{ledger=%q}", key))
 		}
 		q.Model = m.ID
 		ev := Event{Decision: &decision, ID: id, At: time.Now().UTC(), Provider: m.Provider, Model: m.ID, Reason: p.Explain(m), Reserved: m.Estimate, Attempt: i + 1, Status: "ok", Project: "default", Credential: key, Pricing: "demo-v1", Trace: trace.SpanContextFromContext(ctx).TraceID().String()}
@@ -273,9 +302,14 @@ func (s *Server) infer(ctx context.Context, w http.ResponseWriter, q providers.R
 			}
 			return nil
 		})
-		sp.End()
+		spanEnd(sp, err, "provider attempt failed")
 		stop()
 		ev.MS = float64(time.Since(ev.At).Microseconds()) / 1000
+		labels := fmt.Sprintf("ledger=%q,provider=%q,model=%q", key, m.Provider, m.ID)
+		s.stats.observe("stratos_attempt_duration_seconds", labels, ev.MS/1000)
+		if q.Stream && ev.TTFT > 0 {
+			s.stats.observe("stratos_ttft_seconds", labels, ev.TTFT/1000)
+		}
 		t.End(ev.MS, err != nil && ctx.Err() == nil)
 		ev.Usage = v.Usage
 		ev.Confirmed = v.Confirmed
@@ -317,8 +351,12 @@ func (s *Server) infer(ctx context.Context, w http.ResponseWriter, q providers.R
 			pair.Strategy = p.Strategy
 			pair.Sample = p.Sample
 			ev.Comparison = &pair
+			s.stats.add(fmt.Sprintf("stratos_evaluations_total{result=%q}", pair.Result))
 		}
-		if e = s.Book.Settle(key, rid, ev.Cost, ev); e != nil {
+		_, settled := otel.Tracer("stratos").Start(ctx, "budget.settle")
+		e = s.Book.Settle(key, rid, ev.Cost, ev)
+		spanEnd(settled, e, "settlement pending")
+		if e != nil {
 			slog.Error("settlement pending", "id", id)
 			err = e
 			v.Retry = false
@@ -332,10 +370,12 @@ func (s *Server) infer(ctx context.Context, w http.ResponseWriter, q providers.R
 			if !v.Retry || len(q.Tools) > 0 || i+1 >= len(rank) {
 				break
 			}
+			_, wait := otel.Tracer("stratos").Start(ctx, "retry.wait")
 			select {
 			case <-ctx.Done():
 			case <-time.After(max(v.Wait, (20<<i)*time.Millisecond+time.Duration(randv.IntN(10))*time.Millisecond)):
 			}
+			wait.End()
 			continue
 		}
 		if w != nil {

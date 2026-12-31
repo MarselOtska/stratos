@@ -17,7 +17,15 @@ type Entry = {
   output_tokens: number;
   cached_tokens: number;
 };
+type Rate = {
+  ID: string;
+  Provider: string;
+  Input: number;
+  Output: number;
+  Quality: number;
+};
 type Report = {
+  rates: Rate[];
   primary: { Spent: number };
   shadow: { Spent: number };
   data: Entry[];
@@ -70,6 +78,22 @@ export function CostReport({
       ),
     }))
     .sort((a, b) => b.cost - a.cost);
+  const priced = rows.flatMap((r) => {
+    const own = data.rates.find(
+      (m) => m.ID === r.model && m.Provider === r.provider,
+    );
+    return own ? [{ ...r, own }] : [];
+  });
+  const input = sum(priced, (r) => r.input_tokens),
+    output = sum(priced, (r) => r.output_tokens),
+    current = priced.reduce(
+      (n, r) =>
+        n + r.input_tokens * r.own.Input + r.output_tokens * r.own.Output,
+      0,
+    );
+  const scenarios = data.rates
+    .map((m) => ({ ...m, cost: input * m.Input + output * m.Output }))
+    .sort((a, b) => a.cost - b.cost);
   const unit = group === "day" ? "date" : "month";
   return (
     <div className="cost-report">
@@ -232,6 +256,55 @@ export function CostReport({
                 </tbody>
               </table>
             </div>
+          </section>
+          <section aria-labelledby="scenarios">
+            <h3 id="scenarios">Savings scenarios</h3>
+            <p>
+              Cost of the {(input + output).toLocaleString()} selected tokens if
+              one model had served them all. They cost {money(current)} at
+              current rates.
+            </p>
+            <div className="scroll">
+              <table>
+                <thead>
+                  <tr>
+                    {[
+                      "Model",
+                      "Scenario cost",
+                      "Difference",
+                      "Input / 1M",
+                      "Output / 1M",
+                      "Quality prior",
+                    ].map((s) => (
+                      <th key={s}>{s}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {scenarios.map((m) => (
+                    <tr key={m.Provider + m.ID}>
+                      <td>{m.ID}</td>
+                      <td>{money(m.cost)}</td>
+                      <td>
+                        {m.cost === current
+                          ? "No change"
+                          : money(Math.abs(m.cost - current)) +
+                            (m.cost < current ? " saved" : " more")}
+                      </td>
+                      <td>${m.Input}</td>
+                      <td>${m.Output}</td>
+                      <td>{m.Quality || "Not set"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="muted">
+              Estimate only. Assumes equal token counts on every model and
+              ignores quality, latency and cached-input discounts.
+              {priced.length < rows.length &&
+                " Usage from models that are no longer configured is excluded."}
+            </p>
           </section>
         </>
       )}

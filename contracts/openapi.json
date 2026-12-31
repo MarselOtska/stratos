@@ -505,6 +505,30 @@
                       "items": {
                         "$ref": "#/components/schemas/UsageRow"
                       }
+                    },
+                    "rates": {
+                      "type": "array",
+                      "description": "Configured models with current input and output rates in microdollars per token.",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "ID": {
+                            "type": "string"
+                          },
+                          "Provider": {
+                            "type": "string"
+                          },
+                          "Input": {
+                            "type": "integer"
+                          },
+                          "Output": {
+                            "type": "integer"
+                          },
+                          "Quality": {
+                            "type": "number"
+                          }
+                        }
+                      }
                     }
                   }
                 }

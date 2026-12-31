@@ -49,6 +49,14 @@ test("cost report switches UTC periods and filters by ledger", async ({
   ).toBeVisible();
   await page.getByText("Reset filters").click();
   await expect(page.getByText("Spend by provider")).toBeVisible();
+  const scenarios = page.getByRole("region", { name: "Savings scenarios" });
+  await expect(scenarios.locator("tbody tr")).toHaveCount(2);
+  await expect(scenarios.locator("tbody tr").first()).toContainText(
+    /mock-fast.*saved/,
+  );
+  await expect(scenarios.locator("tbody tr").last()).toContainText(
+    /mock-pro.*more/,
+  );
 });
 test("route audit distinguishes fallback, exclusions and saved attempts", async ({
   page,

@@ -661,7 +661,7 @@ function Console() {
                     "Circuit recovery",
                   ].map((n, i) => (
                     <div className="line" key={n}>
-                      0{i + 1}　{n}
+                      0{i + 1} {n}
                       <span className="push" />
                       {lab[i]}
                       {labRoutes[i] && (
@@ -762,6 +762,15 @@ function Console() {
                               : [],
                           })
                         }
+                      />
+                    </label>
+                    <label>
+                      Latency limit in ms (0 disables)
+                      <input
+                        type="number"
+                        min="0"
+                        value={p.MaxMS}
+                        onChange={(e) => edit({ ...p, MaxMS: +e.target.value })}
                       />
                     </label>
                     <label>

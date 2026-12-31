@@ -116,7 +116,7 @@ func (s *Server) control(w http.ResponseWriter, r *http.Request) {
 		}
 		a.Events = nil
 		b.Events = nil
-		send(w, 200, map[string]any{"primary": a, "shadow": b, "data": report, "group": group, "unit": "micro_usd"})
+		send(w, 200, map[string]any{"primary": a, "shadow": b, "data": report, "group": group, "unit": "micro_usd", "rates": s.Models()})
 		return
 	}
 	rows := events(a)
@@ -135,10 +135,7 @@ func (s *Server) control(w http.ResponseWriter, r *http.Request) {
 	case "requests", "routing-decisions":
 	case "":
 		if path == "/metrics" {
-			fmt.Fprintf(w, "stratos_spend_microdollars %d\nstratos_shadow_active %d\n", a.Spent, len(s.workers))
-			for _, m := range s.Models() {
-				fmt.Fprintf(w, "stratos_attempts_total{provider=%q} %d\nstratos_errors_total{provider=%q} %d\nstratos_latency_ewma_ms{provider=%q} %f\nstratos_circuit{provider=%q,state=%q} 1\n", m.Provider, m.Calls, m.Provider, m.Errors, m.Provider, m.Latency, m.Provider, m.State)
-			}
+			s.metrics(w, a.Spent)
 			return
 		}
 		fallthrough

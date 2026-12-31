@@ -8,3 +8,8 @@ playwright-report/
 *.tsbuildinfo
 .DS_Store
 bin/
+
+.terraform/
+*.tfstate*
+*.tfvars
+.serena/

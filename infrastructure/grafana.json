@@ -17,6 +17,10 @@
         "y": 0,
         "w": 12,
         "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "stratos-prometheus"
       }
     },
     {
@@ -34,6 +38,10 @@
         "y": 0,
         "w": 12,
         "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "stratos-prometheus"
       }
     },
     {
@@ -51,6 +59,10 @@
         "y": 8,
         "w": 12,
         "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "stratos-prometheus"
       }
     },
     {
@@ -68,6 +80,10 @@
         "y": 8,
         "w": 12,
         "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "stratos-prometheus"
       }
     },
     {
@@ -85,6 +101,10 @@
         "y": 16,
         "w": 12,
         "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "stratos-prometheus"
       }
     },
     {
@@ -102,7 +122,203 @@
         "y": 16,
         "w": 12,
         "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "stratos-prometheus"
+      }
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Request latency p50 / p95 (s)",
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.5, sum by (le) (rate(stratos_request_duration_seconds_bucket[1m])))",
+          "refId": "A",
+          "legendFormat": "p50"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(stratos_request_duration_seconds_bucket[1m])))",
+          "refId": "B",
+          "legendFormat": "p95"
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "stratos-prometheus"
+      }
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Streaming TTFT p95 by model (s)",
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, model) (rate(stratos_ttft_seconds_bucket[1m])))",
+          "refId": "A",
+          "legendFormat": "{{model}}"
+        }
+      ],
+      "gridPos": {
+        "x": 12,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "stratos-prometheus"
+      }
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Requests / second by status",
+      "targets": [
+        {
+          "expr": "sum by (code) (rate(stratos_requests_total[1m]))",
+          "refId": "A",
+          "legendFormat": "{{code}}"
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "stratos-prometheus"
+      }
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Active requests",
+      "targets": [
+        {
+          "expr": "stratos_requests_active",
+          "refId": "A",
+          "legendFormat": "active"
+        }
+      ],
+      "gridPos": {
+        "x": 12,
+        "y": 32,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "stratos-prometheus"
+      }
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Fallbacks / second",
+      "targets": [
+        {
+          "expr": "sum by (ledger) (rate(stratos_fallbacks_total[1m]))",
+          "refId": "A",
+          "legendFormat": "{{ledger}}"
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 40,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "stratos-prometheus"
+      }
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "Shadow work not run / second",
+      "targets": [
+        {
+          "expr": "rate(stratos_shadow_dropped_total[1m])",
+          "refId": "A",
+          "legendFormat": "dropped, workers busy"
+        },
+        {
+          "expr": "rate(stratos_shadow_rejected_total[1m])",
+          "refId": "B",
+          "legendFormat": "rejected"
+        }
+      ],
+      "gridPos": {
+        "x": 12,
+        "y": 40,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "stratos-prometheus"
+      }
+    },
+    {
+      "id": 13,
+      "type": "timeseries",
+      "title": "Shadow evaluation results",
+      "targets": [
+        {
+          "expr": "stratos_evaluations_total",
+          "refId": "A",
+          "legendFormat": "{{result}}"
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 48,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "stratos-prometheus"
+      }
+    },
+    {
+      "id": 14,
+      "type": "timeseries",
+      "title": "Goroutines",
+      "targets": [
+        {
+          "expr": "stratos_goroutines",
+          "refId": "A",
+          "legendFormat": "goroutines"
+        }
+      ],
+      "gridPos": {
+        "x": 12,
+        "y": 48,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "stratos-prometheus"
       }
     }
-  ]
+  ],
+  "uid": "stratos-operations",
+  "refresh": "10s",
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  }
 }
