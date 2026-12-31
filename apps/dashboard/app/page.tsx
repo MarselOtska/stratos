@@ -1,4 +1,5 @@
 "use client";
+import { Shadow } from "./shadow";
 import { CostReport } from "./costs";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -288,6 +289,7 @@ function Console() {
       await Promise.all([
         query.refetch(),
         client.invalidateQueries({ queryKey: ["spending"] }),
+        client.invalidateQueries({ queryKey: ["comparisons"] }),
       ]);
     } catch (e) {
       warn(String(e));
@@ -298,8 +300,9 @@ function Console() {
   const sample = () =>
     action(async () => {
       if (page === 1) pin(undefined);
+      const run = crypto.randomUUID().replaceAll("-", "");
       for (let i = 0; i < 6; i++)
-        await api("evaluations", {
+        await api("evaluations?run=" + run, {
           model: i % 3 ? "mock-pro" : "mock-fast",
           messages: [{ role: "user", content: "Check local gateway " + i }],
           response_format: { type: "json_object" },
@@ -635,29 +638,14 @@ function Console() {
                 </>
               )}
               {page === 5 && (
-                <section>
-                  <h3>JSON validity · {d.shadow.length} shadow attempts</h3>
-                  {!d.shadow.length && (
-                    <p>Run a sample to compare local models.</p>
-                  )}
-                  {d.shadow.map((r) => (
-                    <div className="compare" key={r.ID}>
-                      {[d.requests.find((x) => x.ID === r.ID), r].map(
-                        (x, i) =>
-                          x && (
-                            <button key={i} onClick={() => show(x)}>
-                              {i ? "Shadow" : "Primary"} · {x.Model} ·{" "}
-                              {x.Valid && x.Status === "ok" ? "Pass" : "Fail"}
-                              <sub>
-                                {x.MS.toFixed(1)} ms · {usd(x.Cost)} ·{" "}
-                                {x.Usage.completion_tokens} output tokens
-                              </sub>
-                            </button>
-                          ),
-                      )}
-                    </div>
-                  ))}
-                </section>
+                <Shadow
+                  load={api}
+                  simulate={async () => {
+                    const result = await api("lab/6", {});
+                    if (!result.Pass) throw Error("Simulation failed");
+                    return result.Comparison;
+                  }}
+                />
               )}
               {page === 6 && (
                 <section>

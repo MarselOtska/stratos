@@ -622,7 +622,17 @@
             "description": "Structured error"
           }
         },
-        "parameters": [],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "run",
+            "description": "Groups related samples. Defaults to the request ID.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{32}$"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -679,6 +689,36 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/evaluations/comparisons": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Runs, model directions, summary and paired shadow measurements"
+          },
+          "default": {
+            "description": "Structured error"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "run",
+            "description": "Only pairs from this run",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "direction",
+            "description": "Primary and shadow model IDs, for example mock-pro → mock-fast",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
       }
     },
     "/api/v1/evaluations/{id}": {

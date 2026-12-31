@@ -45,3 +45,7 @@ The generated storage bindings use sqlc 1.30.0 with pgx/v5. Run make generate to
 ## Routing audit verification
 
 Go tests cover all ten exclusion reasons, unscored excluded models, fallback chronology, deadline failures and interrupted streams. A regression test registers two targets with the same model ID and checks that the disallowed network target receives zero calls. Chromium exercises isolated fallback, returning to latest, inspecting an earlier attempt, and opening a local-only lab route. At 390 px the test checks containment of all six nodes inside the map canvas.
+
+## Shadow evaluation verification
+
+Go tests cover every pair outcome, the populations behind each summary figure, run and direction filters, rejected run IDs, duplicate and legacy records, and a pair whose primary has left the explorer. They also check that prompts and outputs stay out of the report. Chromium filters by run and direction, selects a pair with the keyboard, runs the isolated regression, returns to live results and checks the 390 px layout.

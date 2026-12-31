@@ -74,6 +74,9 @@ func (s *Server) control(w http.ResponseWriter, r *http.Request) {
 	p := s.Policy
 	s.mu.Unlock()
 	switch path {
+	case "evaluations/comparisons":
+		s.comparisonReport(w, r)
+		return
 	case "policy":
 		send(w, 200, p)
 		return
@@ -170,9 +173,10 @@ func (s *Server) control(w http.ResponseWriter, r *http.Request) {
 }
 
 type Report struct {
-	Pass   bool
-	Detail string
-	Events []Event
+	Comparison *comparisonReport `json:",omitempty"`
+	Pass       bool
+	Detail     string
+	Events     []Event
 }
 
 func Lab(i int) Report {
@@ -220,7 +224,7 @@ func Lab(i int) Report {
 		}
 		wg.Wait()
 		a, _ := s.Book.Get("primary")
-		return Report{a.Spent > 0 && a.Spent <= 1000 && a.Held == 0 && len(a.Events) < 100, fmt.Sprintf("100 contenders · %d admitted · %d / 1000 µUSD · %d held", len(a.Events), a.Spent, a.Held), events(a)}
+		return Report{nil, a.Spent > 0 && a.Spent <= 1000 && a.Held == 0 && len(a.Events) < 100, fmt.Sprintf("100 contenders · %d admitted · %d / 1000 µUSD · %d held", len(a.Events), a.Spent, a.Held), events(a)}
 	case 8:
 		t.Threshold = 1
 		t.Cooldown = time.Hour
@@ -232,7 +236,7 @@ func Lab(i int) Report {
 		t.Adapter.Fault = ""
 		call()
 		closed := t.Snapshot().State
-		return Report{open == "OPEN" && half == "HALF_OPEN" && closed == "CLOSED", open + " → " + half + " → " + closed, nil}
+		return Report{nil, open == "OPEN" && half == "HALF_OPEN" && closed == "CLOSED", open + " → " + half + " → " + closed, nil}
 	}
 	w := call()
 	s.Wait()
@@ -255,6 +259,8 @@ func Lab(i int) Report {
 		pass = len(sh) == 1 && !sh[0].Valid && len(rows) == 1 && rows[0].Valid
 		detail = "Primary JSON valid · shadow JSON invalid"
 		rows = append(rows, sh...)
+		report := comparisons(sh, "", "")
+		return Report{Comparison: &report, Pass: pass && report.Summary.Regressions == 1, Detail: detail, Events: rows}
 	}
-	return Report{pass, detail, rows}
+	return Report{nil, pass, detail, rows}
 }

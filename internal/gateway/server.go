@@ -13,6 +13,7 @@ import (
 	randv "math/rand/v2"
 	"net/http"
 	"stratos/internal/budgets"
+	"stratos/internal/evaluation"
 	"stratos/internal/providers"
 	"stratos/internal/resilience"
 	"stratos/internal/routing"
@@ -150,7 +151,15 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := context.WithTimeout(ctx, 2*s.Timeout+time.Second)
 	defer cancel()
-	event, ok := s.infer(ctx, w, q, p, id, "primary", local == "true", "")
+	run := id
+	if admin && r.URL.Query().Has("run") {
+		run = r.URL.Query().Get("run")
+		if !runID.MatchString(run) {
+			fail(w, 400, "run must be 32 lowercase hexadecimal characters")
+			return
+		}
+	}
+	event, ok := s.infer(ctx, w, q, p, id, "primary", local == "true", run, nil)
 	if ok && r.Header.Get("X-Shadow") == "true" && len(q.Tools) == 0 && randv.Float64() < p.Sample {
 		select {
 		case s.workers <- struct{}{}:
@@ -165,7 +174,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				for i := range q.Messages {
 					q.Messages[i].Content = "[redacted]"
 				}
-				s.infer(c, nil, q, p, id, "shadow", true, event.Model)
+				s.infer(c, nil, q, p, id, "shadow", true, run, &event)
 			}()
 		default:
 		}
@@ -173,6 +182,8 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 type Event struct {
+	Format                                                                   string            `json:",omitempty"`
+	Comparison                                                               *evaluation.Pair  `json:",omitempty"`
 	Decision                                                                 *routing.Decision `json:",omitempty"`
 	ID, Model, Provider, Reason, Status, Trace, Project, Credential, Pricing string
 	At                                                                       time.Time
@@ -183,7 +194,7 @@ type Event struct {
 	Attempt                                                                  int
 }
 
-func (s *Server) infer(ctx context.Context, w http.ResponseWriter, q providers.Request, p routing.Policy, id, key string, local bool, exclude string) (Event, bool) {
+func (s *Server) infer(ctx context.Context, w http.ResponseWriter, q providers.Request, p routing.Policy, id, key string, local bool, run string, baseline *Event) (Event, bool) {
 	ctx, span := otel.Tracer("stratos").Start(ctx, key)
 	defer span.End()
 	reject := func(n int, msg string) (Event, bool) {
@@ -202,7 +213,7 @@ func (s *Server) infer(ctx context.Context, w http.ResponseWriter, q providers.R
 	eligible := ms[:0]
 	targets := make([]*Target, 0, len(ms))
 	for idx, m := range ms {
-		if m.ID != exclude && (key != "shadow" || m.Provider == "Atlas" || m.Provider == "Cirrus") {
+		if (baseline == nil || m.ID != baseline.Model) && (key != "shadow" || m.Provider == "Atlas" || m.Provider == "Cirrus") {
 			eligible = append(eligible, m)
 			targets = append(targets, s.Targets[idx])
 		}
@@ -268,7 +279,11 @@ func (s *Server) infer(ctx context.Context, w http.ResponseWriter, q providers.R
 		t.End(ev.MS, err != nil && ctx.Err() == nil)
 		ev.Usage = v.Usage
 		ev.Confirmed = v.Confirmed
-		ev.Valid = q.Format == nil || json.Valid([]byte(v.Text))
+		ev.Format = "text"
+		if q.Format != nil {
+			ev.Format = "json_object"
+			ev.Valid = evaluation.Object(v.Text)
+		}
 		ev.Cost = m.Estimate
 		if v.Confirmed && v.Usage.Input >= 0 && v.Usage.Input <= size && v.Usage.Output >= 0 && v.Usage.Output <= q.Max {
 			ev.Cost = int64(v.Usage.Input)*m.Input + int64(v.Usage.Output)*m.Output
@@ -293,6 +308,15 @@ func (s *Server) infer(ctx context.Context, w http.ResponseWriter, q providers.R
 			default:
 				candidate.Outcome = "Provider failure"
 			}
+		}
+		if baseline != nil {
+			pair := evaluation.Compare(baseline.measurement(), ev.measurement(), ev.Format == "json_object")
+			pair.ID = id
+			pair.Run = run
+			pair.At = ev.At
+			pair.Strategy = p.Strategy
+			pair.Sample = p.Sample
+			ev.Comparison = &pair
 		}
 		if e = s.Book.Settle(key, rid, ev.Cost, ev); e != nil {
 			slog.Error("settlement pending", "id", id)

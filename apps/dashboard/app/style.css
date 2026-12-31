@@ -507,3 +507,82 @@ dialog p {
     height: 565px;
   }
 }
+.shadow-view .stats sub {
+  padding: 4px 0 8px;
+  line-height: 1.55;
+}
+.pair-sides {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 1px solid var(--border);
+}
+.pair-sides > div {
+  padding: 20px 24px;
+}
+.pair-sides > div + div {
+  border-left: 1px solid var(--border);
+}
+.pair-sides strong {
+  font-size: 16px;
+  display: block;
+  margin-bottom: 3px;
+}
+.pair-sides > div + div code {
+  color: #42d6a4;
+}
+.pair-sides dl {
+  margin-top: 16px;
+}
+.pair-sides dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 0;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.pair-sides dt {
+  color: var(--muted);
+}
+.pair-sides dd {
+  text-align: right;
+}
+.selected-pair {
+  background: #1b2032;
+}
+.shadow-view .scroll {
+  max-height: 395px;
+}
+.shadow-view .scroll th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.shadow-view .lab-label {
+  color: #f8c767;
+  align-self: center;
+}
+.shadow-view .cost-filter .simulate {
+  padding: 10px 14px;
+}
+@media (max-width: 720px) {
+  .pair-sides {
+    grid-template-columns: 1fr;
+  }
+  .pair-sides > div + div {
+    border-left: 0;
+    border-top: 1px solid var(--border);
+  }
+  .shadow-view .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .shadow-view .stats sub {
+    font-size: 10px;
+  }
+  .shadow-view .muted {
+    gap: 4px;
+  }
+  .pair-sides > div {
+    padding: 16px;
+  }
+}

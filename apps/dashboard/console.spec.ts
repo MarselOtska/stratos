@@ -103,3 +103,38 @@ test("route audit distinguishes fallback, exclusions and saved attempts", async 
     await page.evaluate(() => document.body.scrollWidth),
   ).toBeLessThanOrEqual(390);
 });
+test("shadow comparison filters pairs and isolates the regression", async ({
+  page,
+}) => {
+  await page.goto(process.env.CONSOLE_URL || "http://localhost:3180");
+  await page.getByText("Run sample").click();
+  await expect(page.getByText("Run sample")).toBeEnabled();
+  await page.locator("aside").getByText("Shadow evaluation").click();
+  const view = page.locator(".shadow-view");
+  const rows = view.locator("tbody tr");
+  await expect(rows.first()).toBeVisible();
+  await view.getByLabel("Sample run").selectOption({ index: 1 });
+  await view
+    .getByLabel("Model direction")
+    .selectOption("mock-pro → mock-fast");
+  await expect(rows.filter({ hasText: "Cirrus → Atlas" })).toHaveCount(0);
+  await expect(rows.first()).toContainText("Atlas → Cirrus");
+  const last = rows.last().getByRole("button");
+  await last.press("Enter");
+  await expect(last).toHaveAttribute("aria-pressed", "true");
+  await view.getByRole("button", { name: "Reset filters" }).click();
+  await expect(view.getByLabel("Model direction")).toHaveValue("");
+  await view.getByRole("button", { name: "Simulate regression" }).click();
+  await expect(view.getByText("Isolated simulation")).toBeVisible();
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText("Regression");
+  await expect(view.locator(".pair-sides")).toContainText(
+    "Invalid JSON object",
+  );
+  await view.getByRole("button", { name: "Return to live results" }).click();
+  await expect(rows.filter({ hasText: "Regression" })).toHaveCount(0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(
+    await page.evaluate(() => document.body.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+});

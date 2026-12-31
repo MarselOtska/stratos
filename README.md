@@ -45,6 +45,14 @@ Inspect primary and shadow spend by provider and UTC period. Confirmed usage and
 curl -H 'Authorization: Bearer demo-admin' 'http://localhost:8787/api/v1/costs?group=month'
 ```
 
+## Shadow evaluation
+
+Compare each sampled request with its shadow on JSON validity, latency, tokens and cost. Filter by sample run or model direction, or simulate an invalid-JSON regression without touching live results. Shadow input is redacted, so these checks never judge answer correctness. [See the comparison console](docs/shadow.png).
+
+```sh
+curl -H 'Authorization: Bearer demo-admin' 'http://localhost:8787/api/v1/evaluations/comparisons'
+```
+
 ## Request lifecycle
 
 ```mermaid
